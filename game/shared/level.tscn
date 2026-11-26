@@ -247,3 +247,27 @@ position = Vector3(-9, 1, 18)
 [node name="Mesh" type="MeshInstance3D" parent="Armazem"]
 mesh = SubResource("BoxMesh_warehouse")
 material_override = SubResource("StandardMaterial3D_warehouse")
+
+[node name="ParedeN" type="CSGBox3D" parent="."]
+visible = false
+position = Vector3(0, 2, -20.5)
+size = Vector3(41, 4, 1)
+use_collision = true
+
+[node name="ParedeS" type="CSGBox3D" parent="."]
+visible = false
+position = Vector3(0, 2, 20.5)
+size = Vector3(41, 4, 1)
+use_collision = true
+
+[node name="ParedeL" type="CSGBox3D" parent="."]
+visible = false
+position = Vector3(-20.5, 2, 0)
+size = Vector3(1, 4, 41)
+use_collision = true
+
+[node name="ParedeO" type="CSGBox3D" parent="."]
+visible = false
+position = Vector3(20.5, 2, 0)
+size = Vector3(1, 4, 41)
+use_collision = true

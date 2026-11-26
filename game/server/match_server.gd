@@ -4,6 +4,7 @@ extends Node3D
 
 const COLLECT_COOLDOWN_MSEC := 300
 const STATS_INTERVAL_SEC := 5.0
+const SPAWN_AT := Vector3(0, 0.1, 2.0)
 
 var _bodies: Dictionary = {} # peer -> CharacterBody3D
 var _inputs: Dictionary = {} # peer -> {"move": Vector2, "yaw": float}, só o último vale
@@ -84,6 +85,9 @@ func _simulate(delta: float) -> void:
 		var input: Dictionary = _inputs.get(peer, {"move": Vector2.ZERO, "yaw": 0.0})
 		body.velocity = Movement.step(body.velocity, input.move, input.yaw, body.is_on_floor(), _gravity, delta)
 		body.move_and_slide()
+		if Movement.fell(body.position.y):
+			body.position = SPAWN_AT
+			body.velocity = Vector3.ZERO
 		positions[peer] = body.position
 	if positions.is_empty():
 		return

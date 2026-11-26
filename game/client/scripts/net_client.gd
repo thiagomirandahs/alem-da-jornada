@@ -8,6 +8,7 @@ const SMOOTHING := 25.0 # só suaviza o desenho entre dois estados; não prevê 
 
 var _avatars: Dictionary = {} # peer -> Node3D
 var _targets: Dictionary = {} # peer -> último Vector3 recebido do servidor
+var _figures: Dictionary = {} # peer -> figura do kit, que gira para onde anda (só visual)
 var _rig: Node3D # câmera do jogador local; só existe depois do primeiro estado
 var _message := ""
 var _missions: Dictionary = {} # id da missão -> linha do HUD
@@ -30,6 +31,7 @@ func _ready() -> void:
 	_session.collect_confirmed.connect(_on_collected)
 	_session.collect_denied.connect(_on_denied)
 	_session.mission_updated.connect(_on_mission)
+	_dress_level()
 	_message = "Conectando a %s..." % address
 	_update_hud()
 
@@ -43,7 +45,12 @@ func _physics_process(_delta: float) -> void:
 func _process(delta: float) -> void:
 	for peer in _avatars:
 		var avatar: Node3D = _avatars[peer]
+		var before := avatar.position
 		avatar.position = avatar.position.lerp(_targets[peer], 1.0 - exp(-SMOOTHING * delta))
+		var step := avatar.position - before
+		if _figures.has(peer) and Vector2(step.x, step.z).length() > 0.001:
+			var figure: Node3D = _figures[peer]
+			figure.rotation.y = lerp_angle(figure.rotation.y, atan2(step.x, step.z), 1.0 - exp(-12.0 * delta))
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -68,14 +75,16 @@ func _on_state(_tick: int, players: Dictionary) -> void:
 			_avatars[peer].queue_free()
 			_avatars.erase(peer)
 			_targets.erase(peer)
+			_figures.erase(peer)
 	_update_hud()
 
 
 func _spawn(peer: int, position_now: Vector3, is_local: bool) -> void:
 	var avatar: Node3D = AVATAR.instantiate()
-	var material := StandardMaterial3D.new()
-	material.albedo_color = Color(0.2, 0.5, 0.9) if is_local else Color(0.9, 0.5, 0.2)
-	(avatar.get_node("Body") as MeshInstance3D).material_override = material
+	(avatar.get_node("Body") as MeshInstance3D).visible = false # a figura do kit substitui a cápsula
+	var figure := Figures.build(Roles.jose_administrador() if is_local else Roles.trabalhador())
+	avatar.add_child(figure)
+	_figures[peer] = figure
 	avatar.position = position_now
 	$Avatars.add_child(avatar)
 	_avatars[peer] = avatar
@@ -134,3 +143,16 @@ func _zone_in_reach() -> String:
 		if here.distance_to((node as Node3D).global_position) <= Delivery.REACH:
 			return str(node.name)
 	return ""
+
+
+## Só visual (cliente): troca as caixas do nível por modelos do kit de arte. O servidor continua usando só as posições.
+func _dress_level() -> void:
+	var models := {"Trigo": Architecture.wheat_patch.bind(1, 3), "Saco": Architecture.grain_basket, "Jarro": Architecture.jar,
+		"Celeiro": Architecture.granary, "Armazem": Architecture.egypt_house}
+	for node in $Level.get_children():
+		for prefix in models:
+			if str(node.name).begins_with(prefix) and node.has_node("Mesh"):
+				node.get_node("Mesh").visible = false
+				var model: Node3D = models[prefix].call()
+				model.position.y = -node.position.y # o nó fica a 0,3 m do chão, o modelo nasce no chão
+				node.add_child(model)
