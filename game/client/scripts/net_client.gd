@@ -6,6 +6,8 @@ const AVATAR := preload("res://client/scenes/avatar.tscn")
 const CAMERA_RIG := preload("res://client/scenes/camera_rig.tscn")
 const LEVEL := preload("res://shared/level.tscn")
 const SMOOTHING := 25.0 # só suaviza o desenho entre dois estados; não prevê nada
+const REASONS := {"longe": "chegue mais perto", "coletado": "já foi coletado", "inexistente": "não existe", "rapido": "calma, espere um instante",
+	"zona_errada": "esse item vai em outro lugar, ou ainda não é a vez dele", "sem_carga": "você não está carregando nada", "sem_missao": "não há entrega agora"}
 
 var _avatars: Dictionary = {} # peer -> Node3D
 var _targets: Dictionary = {} # peer -> último Vector3 recebido do servidor
@@ -105,7 +107,7 @@ func _on_collected(id: String, by: int) -> void:
 
 
 func _on_denied(id: String, reason: String) -> void:
-	_message = "Servidor recusou a coleta de %s: %s" % [id, reason]
+	_message = "%s: %s" % [id, REASONS.get(reason, reason)]
 	_update_hud()
 
 
