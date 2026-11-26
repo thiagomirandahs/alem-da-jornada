@@ -4,6 +4,7 @@ extends Node3D
 
 const AVATAR := preload("res://client/scenes/avatar.tscn")
 const CAMERA_RIG := preload("res://client/scenes/camera_rig.tscn")
+const LEVEL := preload("res://shared/level.tscn")
 const SMOOTHING := 25.0 # só suaviza o desenho entre dois estados; não prevê nada
 
 var _avatars: Dictionary = {} # peer -> Node3D
@@ -31,6 +32,7 @@ func _ready() -> void:
 	_session.collect_confirmed.connect(_on_collected)
 	_session.collect_denied.connect(_on_denied)
 	_session.mission_updated.connect(_on_mission)
+	_session.match_reset.connect(_on_reset)
 	_dress_level()
 	_message = "Conectando a %s..." % address
 	_update_hud()
@@ -156,3 +158,18 @@ func _dress_level() -> void:
 				var model: Node3D = models[prefix].call()
 				model.position.y = -node.position.y # o nó fica a 0,3 m do chão, o modelo nasce no chão
 				node.add_child(model)
+
+
+## A partida recomeçou: nível novo (os itens coletados voltam) e HUD limpo.
+func _on_reset() -> void:
+	var old := $Level
+	old.name = "LevelOld"
+	old.queue_free()
+	var fresh := LEVEL.instantiate()
+	fresh.name = "Level"
+	add_child(fresh)
+	move_child(fresh, old.get_index())
+	_dress_level()
+	_missions.clear()
+	_message = "Partida reiniciada."
+	_update_hud()

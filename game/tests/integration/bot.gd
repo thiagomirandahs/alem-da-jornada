@@ -51,6 +51,8 @@ func _initialize() -> void:
 			await _role_worker(0)
 		"w1":
 			await _role_worker(1)
+		"again":
+			await _role_again()
 		"late":
 			await _role_late()
 		"b":
@@ -165,6 +167,13 @@ func _carry_and_deliver(prefix: String, zone: String, part: int) -> bool:
 		if not _expect(reply == ACCEPTED, "entrega em %s deveria ser aceita, veio '%s'" % [zone, reply]):
 			return false
 	return true
+
+
+## Vê as missões concluírem e depois a partida reiniciar (missões de volta a 0).
+func _role_again() -> void:
+	await _wait_until(func() -> bool: return _all_done())
+	await _wait_until(func() -> bool: return not _mission_done.get("colheita", true) and _mission_progress["colheita"] == Vector2i(0, 10))
+	_pass()
 
 
 ## Entra depois da conclusão e já deve receber todas as missões concluídas.

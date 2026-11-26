@@ -14,7 +14,7 @@ trap 'kill "${PIDS[@]}" 2>/dev/null' EXIT
 
 # start_server <porta> <log>: sobe o servidor e espera ficar pronto; guarda o pid em SERVER
 start_server() {
-	"$GODOT" --headless --path game res://server/server_world.tscn -- --port="$1" >"$2" 2>&1 &
+	"$GODOT" --headless --path game res://server/server_world.tscn -- --port="$1" "${@:3}" >"$2" 2>&1 &
 	SERVER=$!
 	PIDS+=("$SERVER")
 	for _ in $(seq 100); do
@@ -54,25 +54,30 @@ kill -0 "$SERVER2" 2>/dev/null; ALIVE2=$?
 
 
 # 3. missão coletiva: dois clientes colhem os 10 feixes; quem entra depois vê a missão concluída
-start_server "$((PORT + 2))" "$LOGS/server3.log"
+start_server "$((PORT + 2))" "$LOGS/server3.log" --reset-after=15
 SERVER3=$SERVER
 mbot() { godot_script res://tests/integration/bot.gd -- --role="$1" --port="$((PORT + 2))" >"$LOGS/$1.log" 2>&1; }
+mbot again & AG=$!
 mbot w0 & W0=$!
 mbot w1 & W1=$!
 wait "$W0"; RW0=$?
 wait "$W1"; RW1=$?
 mbot late; RL=$?
+wait "$AG"; RAG=$?
 CONCLUSOES="$(grep -c "missão .* concluída" "$LOGS/server3.log")"
+REINICIOS="$(grep -c "partida reiniciada" "$LOGS/server3.log")"
 kill -0 "$SERVER3" 2>/dev/null; ALIVE3=$?
 [ "$RW0" -eq 0 ] || fail "colhedor w0 (código $RW0)"
 [ "$RW1" -eq 0 ] || fail "colhedor w1 (código $RW1)"
 [ "$RL" -eq 0 ] || fail "cliente tardio (código $RL)"
+[ "$RAG" -eq 0 ] || fail "cliente que espera o reinício (código $RAG)"
 [ "$CONCLUSOES" -eq 3 ] || fail "o servidor registrou $CONCLUSOES conclusões, esperado 3 (uma por missão)"
 [ "$ALIVE3" -eq 0 ] || fail "o servidor caiu na missão"
+[ "$REINICIOS" -eq 1 ] || fail "o servidor registrou $REINICIOS reinícios, esperado 1"
 if [ "$status" -ne 0 ]; then
-	for f in server a b server2 fill server3 w0 w1 late; do echo "----- $f.log"; cat "$LOGS/$f.log"; done
+	for f in server a b server2 fill server3 w0 w1 late again; do echo "----- $f.log"; cat "$LOGS/$f.log"; done
 else
-	echo "rede ok: 2 clientes, coleta validada pelo servidor, 9ª conexão recusada, três missões concluídas, cada uma uma vez"
+	echo "rede ok: 2 clientes, coleta validada pelo servidor, 9ª conexão recusada, três missões concluídas, cada uma uma vez, partida reiniciada"
 	grep -E "coletou|recusado" "$LOGS/server.log"
 fi
 exit "$status"

@@ -14,8 +14,10 @@ var _zones: Dictionary = {} # id -> posição das zonas de entrega
 var _delivered: Dictionary = {} # id -> peer que entregou
 var _needed: Array = [] # por missão (ordem de Missions.LIST): ids exigidos
 var _mission_done: Array = [] # por missão: já concluída
+var _reset_pending := false
 var _last_collect: Dictionary = {} # peer -> instante do último pedido (ms)
 var _spawned := 0
+var _reset_after := 10.0 # segundos entre a última missão e o reinício; 0 desliga
 var _tick := 0
 var _stats: ServerStats # só existe com --stats
 var _stats_last_msec := 0
@@ -49,6 +51,7 @@ func _ready() -> void:
 	for def in Missions.LIST:
 		_needed.append(Mission.required(_objects, def.prefix))
 		_mission_done.append(false)
+	_reset_after = CmdArgs.value(args, "reset-after", "10").to_float()
 	if args.has("--stats"):
 		_stats = ServerStats.new()
 		_stats_last_msec = Time.get_ticks_msec()
@@ -198,3 +201,26 @@ func _update_missions() -> void:
 		if done and not _mission_done[i]:
 			_mission_done[i] = true
 			print("missão %s concluída: por jogador %s" % [Missions.LIST[i].id, Mission.contributions(_needed[i], _completions(i))])
+	_maybe_schedule_reset()
+
+
+## Quando a última missão conclui, espera um pouco (para todos verem) e recomeça a partida.
+func _maybe_schedule_reset() -> void:
+	if _reset_after > 0.0 and not _mission_done.has(false) and not _reset_pending:
+		_reset_pending = true
+		await get_tree().create_timer(_reset_after).timeout
+		_reset_match()
+
+
+func _reset_match() -> void:
+	_taken.clear()
+	_delivered.clear()
+	for i in _mission_done.size():
+		_mission_done[i] = false
+	for peer in _bodies:
+		(_bodies[peer] as CharacterBody3D).position = SPAWN_AT
+	_reset_pending = false
+	_session.push_reset.rpc()
+	for i in Missions.LIST.size():
+		_session.push_mission.rpc(Missions.LIST[i].id, 0, _needed[i].size(), false)
+	print("partida reiniciada")

@@ -17,6 +17,7 @@ signal collect_confirmed(id: String, by: int)
 signal collect_denied(id: String, reason: String)
 signal mission_updated(mission: String, collected: int, target: int, done: bool)
 signal delivery_confirmed(id: String, by: int)
+signal match_reset()
 
 
 ## Cliente -> servidor. Só direção e giro: a posição é sempre calculada pelo servidor.
@@ -65,3 +66,9 @@ func request_deliver(zone: Variant) -> void:
 @rpc("authority", "call_remote", "reliable")
 func push_delivered(id: String, by: int) -> void:
 	delivery_confirmed.emit(id, by)
+
+
+## Servidor -> clientes: a partida recomeçou (itens de volta, missões zeradas).
+@rpc("authority", "call_remote", "reliable")
+func push_reset() -> void:
+	match_reset.emit()
