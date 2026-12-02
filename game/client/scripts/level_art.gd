@@ -61,3 +61,48 @@ static func _place(parent: Node3D, node: Node3D, pos: Vector3, yaw: float = 0.0,
 	node.rotation_degrees.y = yaw
 	node.scale = Vector3.ONE * scale
 	parent.add_child(node)
+
+
+## Mostra só os itens e lugares da campanha em jogo, com modelos e rótulos; os das outras somem.
+static func show_campaign(level: Node3D, campaign: String) -> void:
+	for node in level.get_children():
+		if not (node.is_in_group("collectable") or node.is_in_group("delivery_zone")):
+			continue
+		if not Missions.owns(campaign, str(node.name)):
+			(node as Node3D).visible = false
+			node.remove_from_group("collectable")
+			node.remove_from_group("delivery_zone")
+	for def in Missions.list(campaign):
+		if def.kind != "place":
+			continue
+		for item in def.pairs:
+			_marker(level, item, def.labels.get(item, ""), def.pairs[item], def.labels.get(def.pairs[item], ""))
+
+
+## Tabuleta de argila com o ano e pedestal com o nome do acontecimento.
+static func _marker(level: Node3D, item: String, item_text: String, place: String, place_text: String) -> void:
+	var tablet := level.get_node_or_null(NodePath(item)) as Node3D
+	if tablet != null and tablet.has_node("Mesh"):
+		tablet.get_node("Mesh").visible = false
+		var model := Architecture.clay_tablet()
+		model.scale = Vector3.ONE * 3.0
+		model.position.y = -tablet.position.y
+		tablet.add_child(model)
+		tablet.add_child(_label(item_text, Vector3(0, 1.3, 0), "marrom_escuro"))
+	var spot := level.get_node_or_null(NodePath(place)) as Node3D
+	if spot != null and spot.has_node("Mesh"):
+		spot.get_node("Mesh").visible = false
+		spot.add_child(LowPoly.frustum(Vector2(1.6, 1.6), Vector2(1.2, 1.2), 0.5, "creme", Vector3(0, -spot.position.y, 0)))
+		spot.add_child(LowPoly.frustum(Vector2(1.3, 1.3), Vector2(1.3, 1.3), 0.08, "dourado_antigo", Vector3(0, 0.5 - spot.position.y, 0)))
+		spot.add_child(_label(place_text, Vector3(0, 1.9, 0), "creme", 0.005))
+
+
+static func _label(text: String, pos: Vector3, color: String, size: float = 0.006) -> Label3D:
+	var label := ArtLabel.make(text, pos, size, color)
+	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED # sempre de frente para quem olha
+	label.no_depth_test = false # no jogo o rótulo não atravessa parede
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD
+	label.width = 560.0
+	label.outline_size = 28
+	label.outline_modulate = Palette.color("tinta")
+	return label

@@ -139,3 +139,36 @@ static func triangles(root: Node) -> int:
 	for child in root.get_children():
 		count += triangles(child)
 	return count
+
+
+## Tronco afunilado de cantos chanfrados (oito lados): mesma medida do frustum, mas sem a cara de caixa.
+## As faces da frente, de trás e dos lados continuam no mesmo lugar, então detalhes colados nelas não mudam.
+static func rounded(base: Vector2, top: Vector2, height: float, color_name: String, pos: Vector3 = Vector3.ZERO, rot_deg: Vector3 = Vector3.ZERO, top_offset: Vector2 = Vector2.ZERO) -> MeshInstance3D:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_smooth_group(-1)
+	var bottom := _ring(base, 0.0, Vector2.ZERO)
+	var upper := _ring(top, height, top_offset)
+	var center_top := Vector3(top_offset.x, height, top_offset.y)
+	for i in 8:
+		var j := (i + 1) % 8
+		_tri(st, bottom[i], upper[i], upper[j])
+		_tri(st, bottom[i], upper[j], bottom[j])
+		_tri(st, Vector3.ZERO, bottom[i], bottom[j])
+		_tri(st, center_top, upper[j], upper[i])
+	st.generate_normals()
+	var n := node(st.commit(), color_name, pos, rot_deg)
+	n.set_meta("shape", "rounded")
+	n.set_meta("max_dim", maxf(maxf(base.x, base.y), maxf(maxf(top.x, top.y), height)))
+	return n
+
+
+## Oito pontos de um retângulo com os cantos cortados, na mesma ordem de giro do frustum.
+static func _ring(size: Vector2, y: float, offset: Vector2) -> Array[Vector3]:
+	var w := size.x / 2.0
+	var d := size.y / 2.0
+	var c := 0.3 * minf(size.x, size.y)
+	var points: Array[Vector3] = []
+	for p in [Vector2(w, d - c), Vector2(w - c, d), Vector2(-w + c, d), Vector2(-w, d - c), Vector2(-w, -d + c), Vector2(-w + c, -d), Vector2(w - c, -d), Vector2(w, -d + c)]:
+		points.append(Vector3(p.x + offset.x, y, p.y + offset.y))
+	return points
