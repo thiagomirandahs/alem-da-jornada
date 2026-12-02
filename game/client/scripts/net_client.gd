@@ -49,7 +49,7 @@ func _ready() -> void:
 		touch.interacted.connect(_interact)
 	if OS.is_debug_build():
 		_frames = FrameStats.new()
-	_dress_level()
+	LevelArt.dress($Level)
 	_message = "Conectando a %s..." % address
 	_update_hud()
 
@@ -122,7 +122,7 @@ func _on_state(_tick: int, players: Dictionary) -> void:
 func _spawn(peer: int, position_now: Vector3, is_local: bool) -> void:
 	var avatar: Node3D = AVATAR.instantiate()
 	(avatar.get_node("Body") as MeshInstance3D).visible = false # a figura do kit substitui a cápsula
-	var figure := Figures.build(Roles.jose_administrador() if is_local else Roles.trabalhador())
+	var figure := Figures.build(Roles.daniel(1) if is_local else Roles.companheiro(peer))
 	figure.rotation.y = PI # de costas para a câmera ao entrar; depois vira para onde anda
 	avatar.add_child(figure)
 	_figures[peer] = figure
@@ -205,16 +205,3 @@ func _on_returned(id: String) -> void:
 		node.add_to_group("collectable")
 	_message = "%s voltou ao lugar" % id
 	_update_hud()
-
-
-## Só visual (cliente): troca as caixas do nível por modelos do kit de arte. O servidor continua usando só as posições.
-func _dress_level() -> void:
-	var models := {"Trigo": Architecture.wheat_patch.bind(1, 3), "Saco": Architecture.grain_basket, "Jarro": Architecture.jar,
-		"Celeiro": Architecture.granary, "Armazem": Architecture.egypt_house}
-	for node in $Level.get_children():
-		for prefix in models:
-			if str(node.name).begins_with(prefix) and node.has_node("Mesh"):
-				node.get_node("Mesh").visible = false
-				var model: Node3D = models[prefix].call()
-				model.position.y = -node.position.y # o nó fica a 0,3 m do chão, o modelo nasce no chão
-				node.add_child(model)
