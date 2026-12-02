@@ -6,24 +6,27 @@ extends Node3D
 const AVATAR := preload("res://client/scenes/avatar.tscn")
 const CAMERA_RIG := preload("res://client/scenes/camera_rig.tscn")
 const SMOOTHING := 25.0 # só suaviza o desenho entre dois estados; não prevê nada
-const REASONS := {"longe": "chegue mais perto", "coletado": "já foi pego", "inexistente": "não existe", "rapido": "calma, espere um instante",
-	"lugar_errado": "este não é o lugar do que você carrega", "zona_errada": "isso vai em outro lugar", "sem_carga": "você não está carregando nada",
-	"sem_missao": "não há entrega agora"}
+const REASONS := {"longe": "Chegue mais perto.", "coletado": "Alguém já pegou.", "inexistente": "Isso não existe.", "rapido": "Calma, espere um instante.",
+	"lugar_errado": "Este não é o lugar do que você carrega. Leia o pedestal.", "zona_errada": "Isso vai em outro lugar.",
+	"sem_carga": "Você não está carregando nada.", "sem_missao": "Não há entrega agora."}
 const FRAME_REPORT_SEC := 5.0
+const HINT_INTERVAL_SEC := 0.25
 
 var _avatars: Dictionary = {} # peer -> Node3D
 var _targets: Dictionary = {} # peer -> último Vector3 recebido do servidor
+var _figures: Dictionary = {} # peer -> figura do kit, que gira e balança ao andar (só visual)
+var _walk: Dictionary = {} # peer -> fase do passo
 var _rig: CameraRig # câmera do jogador local; só existe depois do primeiro estado
 var _touch_enabled := false
 var _touch_move := Vector2.ZERO # direção do joystick de toque
 var _frames: FrameStats # só em builds de debug: imprime o tempo de quadro a cada 5 s (logcat no Android)
-var _figures: Dictionary = {} # peer -> figura do kit, que gira para onde anda (só visual)
-var _message := ""
-var _missions: Dictionary = {} # id da missão -> linha do HUD
 var _campaign := "" # descoberta pela primeira missão que o servidor informa
+var _carried: Array[String] = [] # o que este jogador pegou e ainda não entregou (só para mostrar; quem sabe é o servidor)
+var _all_done := false
+var _hint_wait := 0.0
+var _hud: Hud
 
 @onready var _session: Session = $Session
-@onready var _label: Label = $Hud/Label
 
 
 func _ready() -> void:
@@ -42,8 +45,13 @@ func _ready() -> void:
 	_session.state_received.connect(_on_state)
 	_session.collect_confirmed.connect(_on_collected)
 	_session.collect_denied.connect(_on_denied)
+	_session.delivery_confirmed.connect(_on_delivered)
 	_session.mission_updated.connect(_on_mission)
 	_session.item_returned.connect(_on_returned)
+	_session.match_reset.connect(_on_reset)
+	($Hud/Label as Label).visible = false # substituído pelo Hud
+	_hud = Hud.new()
+	$Hud.add_child(_hud)
 	_touch_enabled = OS.has_feature("mobile") or args.has("--touch")
 	if _touch_enabled:
 		var touch := TouchControls.new()
@@ -54,8 +62,7 @@ func _ready() -> void:
 	if OS.is_debug_build():
 		_frames = FrameStats.new()
 	LevelArt.dress($Level)
-	_message = "Conectando a %s..." % address
-	_update_hud()
+	_hud.set_hint("Conectando a %s..." % address)
 
 
 func _physics_process(_delta: float) -> void:
@@ -72,9 +79,20 @@ func _process(delta: float) -> void:
 		var before := avatar.position
 		avatar.position = avatar.position.lerp(_targets[peer], 1.0 - exp(-SMOOTHING * delta))
 		var step := avatar.position - before
-		if _figures.has(peer) and Vector2(step.x, step.z).length() > 0.001:
-			var figure: Node3D = _figures[peer]
+		var figure: Node3D = _figures[peer]
+		var moving := Vector2(step.x, step.z).length() > 0.001
+		if moving:
 			figure.rotation.y = lerp_angle(figure.rotation.y, atan2(step.x, step.z), 1.0 - exp(-12.0 * delta))
+			_walk[peer] = float(_walk.get(peer, 0.0)) + delta * 11.0
+		# passo: sobe e desce e inclina um pouco; parado, volta ao lugar
+		var phase: float = _walk.get(peer, 0.0)
+		var amount := 1.0 if moving else 0.0
+		figure.position.y = lerpf(figure.position.y, absf(sin(phase)) * 0.07 * amount, 1.0 - exp(-14.0 * delta))
+		figure.rotation.z = lerpf(figure.rotation.z, sin(phase) * 0.06 * amount, 1.0 - exp(-14.0 * delta))
+	_hint_wait -= delta
+	if _hint_wait <= 0.0 and _rig != null:
+		_hint_wait = HINT_INTERVAL_SEC
+		_hud.set_hint(_hint())
 	if _frames != null:
 		_frames.record(delta)
 		if _frames.seconds >= FRAME_REPORT_SEC:
@@ -86,12 +104,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		_interact()
 
 
-## Tecla E e botão de toque: entrega se há zona ao alcance; senão, coleta o item mais próximo. O servidor valida.
+## Tecla E e botão de toque: coloca o que carrega se há pedestal ao alcance; senão, pega o item mais próximo. O servidor valida.
 func _interact() -> void:
 	if _rig == null:
 		return
 	var zone := _zone_in_reach()
-	if not zone.is_empty():
+	if not zone.is_empty() and not _carried.is_empty():
 		_session.request_deliver.rpc_id(1, zone)
 		return
 	var id := _nearest_collectable_id()
@@ -120,7 +138,8 @@ func _on_state(_tick: int, players: Dictionary) -> void:
 			_avatars.erase(peer)
 			_targets.erase(peer)
 			_figures.erase(peer)
-	_update_hud()
+			_walk.erase(peer)
+	_hud.set_players(_avatars.size())
 
 
 func _spawn(peer: int, position_now: Vector3, is_local: bool) -> void:
@@ -136,7 +155,6 @@ func _spawn(peer: int, position_now: Vector3, is_local: bool) -> void:
 	if is_local:
 		_rig = CAMERA_RIG.instantiate() as CameraRig
 		avatar.add_child(_rig)
-		_message = "Conectado."
 
 
 func _on_collected(id: String, by: int) -> void:
@@ -144,13 +162,68 @@ func _on_collected(id: String, by: int) -> void:
 	if node != null and node.is_in_group("collectable"):
 		node.visible = false # escondido, não apagado: volta se quem o carrega sair
 		node.remove_from_group("collectable")
-	_message = "Você pegou %s" % _title(id) if by == multiplayer.get_unique_id() else "Jogador %d pegou %s" % [by, _title(id)]
-	_update_hud()
+	if by == multiplayer.get_unique_id():
+		_carried.append(id)
+		_hud.set_carrying(_carried.map(_title))
+		_hud.toast("Você pegou %s." % _title(id))
 
 
-func _on_denied(id: String, reason: String) -> void:
-	_message = "%s: %s" % [_title(id), REASONS.get(reason, reason)]
-	_update_hud()
+func _on_delivered(id: String, by: int) -> void:
+	LevelArt.place($Level as Node3D, _campaign, id)
+	_carried.erase(id)
+	_hud.set_carrying(_carried.map(_title))
+	var fact: String = _def_with(id).get("facts", {}).get(id, "")
+	var who := "" if by == multiplayer.get_unique_id() else "Outro jogador colocou %s. " % _title(id)
+	_hud.toast(who + fact)
+
+
+func _on_denied(_id: String, reason: String) -> void:
+	_hud.toast(REASONS.get(reason, reason))
+
+
+func _on_returned(id: String) -> void:
+	var node := $Level.get_node_or_null(NodePath(id)) as Node3D
+	if node != null:
+		node.visible = true
+		node.add_to_group("collectable")
+	_hud.toast("%s voltou ao lugar." % _title(id))
+
+
+func _on_mission(mission: String, collected: int, target: int, done: bool) -> void:
+	if _campaign.is_empty():
+		_campaign = Missions.campaign_of(mission)
+		LevelArt.show_campaign($Level, _campaign)
+	var def := Missions.find(mission)
+	_hud.set_mission(def.get("title", mission), collected, target, done)
+	if done and not _all_done:
+		_hud.toast(def.get("done_text", "Missão concluída!"))
+	_all_done = done
+
+
+## A partida recomeçou: itens de volta, pedestais vazios.
+func _on_reset() -> void:
+	LevelArt.reset($Level as Node3D, _campaign)
+	_carried.clear()
+	_all_done = false
+	_hud.set_carrying([])
+	_hud.toast("Nova partida. Monte a linha do tempo outra vez.")
+
+
+## O que fazer agora, conforme o que está perto e o que o jogador carrega.
+func _hint() -> String:
+	if _all_done:
+		return "Linha do tempo completa!"
+	var action := "Interagir" if _touch_enabled else "E"
+	var zone := _zone_in_reach()
+	if not zone.is_empty() and not _carried.is_empty():
+		return "%s: colocar em \"%s\"" % [action, _title(zone)]
+	var here: Vector3 = (_avatars[multiplayer.get_unique_id()] as Node3D).position
+	var id := _nearest_collectable_id()
+	if not id.is_empty() and here.distance_to(($Level.get_node(NodePath(id)) as Node3D).global_position) <= Interaction.REACH:
+		return "%s: pegar %s" % [action, _title(id)]
+	if _carried.is_empty():
+		return "Procure as tabuletas com os anos"
+	return "Leve cada ano ao pedestal do acontecimento certo"
 
 
 func _nearest_collectable_id() -> String:
@@ -163,47 +236,6 @@ func _nearest_collectable_id() -> String:
 			best = str(node.name)
 			best_distance = distance
 	return best
-
-
-func _update_hud() -> void:
-	var help := "Esquerda: andar | direita: câmera | Interagir: coletar ou entregar" if _touch_enabled \
-		else "WASD: andar | mouse: câmera | E: coletar ou entregar | Esc: soltar o mouse"
-	_label.text = "Você: jogador %d | Jogadores: %d\n%s\n%s\n%s" % [
-		multiplayer.get_unique_id(), _avatars.size(), help, "\n".join(_missions.values()), _message]
-
-
-## Pelo menu (Android) volta para a tela de conexão com o motivo; por linha de comando (PC) encerra com erro.
-func _quit(message: String) -> void:
-	if not ClientConfig.from_menu:
-		printerr("ERRO: %s" % message)
-		get_tree().quit(1)
-		return
-	ClientConfig.last_error = message
-	_back_to_menu.call_deferred()
-
-
-func _back_to_menu() -> void:
-	multiplayer.multiplayer_peer = null
-	get_tree().change_scene_to_file(ClientConfig.CONNECT_SCENE)
-
-
-func _on_mission(mission: String, collected: int, target: int, done: bool) -> void:
-	if _campaign.is_empty():
-		_campaign = Missions.campaign_of(mission)
-		LevelArt.show_campaign($Level, _campaign)
-	var title: String = Missions.find(mission).get("title", mission)
-	_missions[mission] = "%s: concluída!" % title if done else "%s: %d/%d" % [title, collected, target]
-	_update_hud()
-
-
-
-func _on_returned(id: String) -> void:
-	var node := $Level.get_node_or_null(NodePath(id)) as Node3D
-	if node != null:
-		node.visible = true
-		node.add_to_group("collectable")
-	_message = "%s voltou ao lugar" % id
-	_update_hud()
 
 
 ## Zona de entrega mais próxima ao alcance (só para decidir qual pedido enviar; quem valida é o servidor).
@@ -219,9 +251,29 @@ func _zone_in_reach() -> String:
 	return best
 
 
-## Nome para mostrar ao jogador: o rótulo da campanha, se houver (ex.: "457 a.C." em vez de "Marco457").
-func _title(id: String) -> String:
+## Missão da campanha que conhece este item ou lugar ({} se nenhuma).
+func _def_with(id: String) -> Dictionary:
 	for def in Missions.list(_campaign):
 		if def.get("labels", {}).has(id):
-			return def.labels[id]
-	return id
+			return def
+	return {}
+
+
+## Nome para mostrar ao jogador: o rótulo da campanha, se houver (ex.: "457 a.C." em vez de "Marco457").
+func _title(id: String) -> String:
+	return _def_with(id).get("labels", {}).get(id, id)
+
+
+## Pelo menu (Android) volta para a tela de conexão com o motivo; por linha de comando (PC) encerra com erro.
+func _quit(message: String) -> void:
+	if not ClientConfig.from_menu:
+		printerr("ERRO: %s" % message)
+		get_tree().quit(1)
+		return
+	ClientConfig.last_error = message
+	_back_to_menu.call_deferred()
+
+
+func _back_to_menu() -> void:
+	multiplayer.multiplayer_peer = null
+	get_tree().change_scene_to_file(ClientConfig.CONNECT_SCENE)

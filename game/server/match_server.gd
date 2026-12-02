@@ -15,6 +15,8 @@ var _delivered: Dictionary = {} # id -> peer que entregou
 var _missions: Array = [] # missões da campanha escolhida (--campaign=)
 var _needed: Array = [] # por missão (ordem de _missions): ids exigidos
 var _mission_done: Array = [] # por missão: já concluída
+var _reset_after := 20.0 # segundos entre a última missão e o reinício (--reset-after=); 0 desliga
+var _reset_pending := false
 var _last_collect: Dictionary = {} # peer -> instante do último pedido (ms)
 var _spawned := 0
 var _tick := 0
@@ -58,6 +60,7 @@ func _ready() -> void:
 	for def in _missions:
 		_needed.append(Missions.needed(def, _objects))
 		_mission_done.append(false)
+	_reset_after = CmdArgs.value(args, "reset-after", "20").to_float()
 	if args.has("--stats"):
 		_stats = ServerStats.new()
 		_stats_last_msec = Time.get_ticks_msec()
@@ -222,6 +225,7 @@ func _update_missions() -> void:
 		if done and not _mission_done[i]:
 			_mission_done[i] = true
 			print("missão %s concluída: por jogador %s" % [_missions[i].id, Mission.contributions(_needed[i], _completions(i))])
+	_schedule_reset()
 
 
 ## O que o jogador carrega da missão: coletou e ainda não entregou.
@@ -229,3 +233,21 @@ func _carried(peer: int, def: Dictionary) -> Array[String]:
 	if def.kind == "place":
 		return Delivery.carried_of(peer, def.pairs.keys(), _taken, _delivered)
 	return Delivery.carried_by(peer, def.prefix, _taken, _delivered)
+
+
+## Quando a última missão conclui, espera um pouco (para todos lerem) e recomeça a partida.
+func _schedule_reset() -> void:
+	if _reset_after <= 0.0 or _reset_pending or _mission_done.has(false):
+		return
+	_reset_pending = true
+	await get_tree().create_timer(_reset_after).timeout
+	_taken.clear()
+	_delivered.clear()
+	_mission_done.fill(false)
+	for peer in _bodies:
+		(_bodies[peer] as CharacterBody3D).position = SPAWN_AT
+	_reset_pending = false
+	_session.push_reset.rpc()
+	for i in _missions.size():
+		_session.push_mission.rpc(_missions[i].id, 0, _needed[i].size(), false)
+	print("partida reiniciada")

@@ -12,7 +12,15 @@ const CAMPAIGNS := {
 			"pairs": {"Marco457": "Vaga457", "Marco27": "Vaga27", "Marco31": "Vaga31", "Marco34": "Vaga34", "Marco1844": "Vaga1844"},
 			"labels": {"Marco457": "457 a.C.", "Marco27": "27 d.C.", "Marco31": "31 d.C.", "Marco34": "34 d.C.", "Marco1844": "1844",
 				"Vaga457": "O decreto de Artaxerxes", "Vaga27": "O batismo de Jesus", "Vaga31": "A cruz",
-				"Vaga34": "Fim das 70 semanas", "Vaga1844": "Purificação do santuário"}},
+				"Vaga34": "Fim das 70 semanas", "Vaga1844": "Purificação do santuário"},
+			# textos curtos a partir do estudo indicado pelo autor (docs/design/profecia-2300.md)
+			"facts": {
+				"Marco457": "457 a.C. — O decreto de Artaxerxes manda restaurar Jerusalém (Esdras 7). Aqui começam as 70 semanas e os 2.300 anos.",
+				"Marco27": "27 d.C. — 69 semanas depois, Jesus é batizado e ungido. Messias quer dizer o Ungido (Daniel 9:25).",
+				"Marco31": "31 d.C. — No meio da última semana, a cruz: cessa o sacrifício (Daniel 9:27).",
+				"Marco34": "34 d.C. — Terminam as 70 semanas, 490 anos. O evangelho vai aos gentios.",
+				"Marco1844": "1844 — Terminam os 2.300 anos: e o santuário será purificado (Daniel 8:14)."},
+			"done_text": "Linha do tempo completa! 457 a.C. + 2.300 anos = 1844. Uma linha, cinco marcos."},
 	],
 	"jose": [
 		{"id": "colheita", "title": "Colheita", "kind": "collect", "prefix": "Trigo"},

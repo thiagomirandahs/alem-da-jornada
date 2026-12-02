@@ -24,7 +24,7 @@ static func _light(level: Node3D) -> void:
 
 
 static func _ground(level: Node3D) -> void:
-	for spec in [["Floor", "bege"], ["Obstacle1", "tijolo"], ["Obstacle2", "tijolo"]]:
+	for spec in [["Floor", "bege"]]:
 		if level.has_node(spec[0]):
 			(level.get_node(spec[0]) as CSGBox3D).material = LowPoly.material(spec[1])
 	level.add_child(LowPoly.box(Vector3(300, 0.4, 300), "bege", Vector3(0, -0.25, 0))) # areia além dos muros
@@ -106,3 +106,39 @@ static func _label(text: String, pos: Vector3, color: String, size: float = 0.00
 	label.outline_size = 28
 	label.outline_modulate = Palette.color("tinta")
 	return label
+
+
+## Mostra a tabuleta colocada no pedestal certo, com o ano, e acende o tampo.
+static func place(level: Node3D, campaign: String, item: String) -> void:
+	for def in Missions.list(campaign):
+		if def.kind != "place" or not def.pairs.has(item):
+			continue
+		var spot := level.get_node_or_null(NodePath(str(def.pairs[item]))) as Node3D
+		if spot == null or spot.has_node("Placed"):
+			return
+		var placed := Node3D.new()
+		placed.name = "Placed"
+		var tablet := Architecture.clay_tablet()
+		tablet.scale = Vector3.ONE * 2.4
+		placed.add_child(tablet)
+		placed.add_child(LowPoly.frustum(Vector2(1.36, 1.36), Vector2(1.36, 1.36), 0.04, "amarelo_brasa", Vector3(0, -0.02, 0)))
+		placed.add_child(_label(def.labels.get(item, ""), Vector3(0, 1.05, 0), "amarelo_lenco", 0.005))
+		placed.position.y = 0.6 - spot.position.y
+		spot.add_child(placed)
+		placed.scale = Vector3.ONE * 0.2 # aparece crescendo
+		placed.create_tween().tween_property(placed, "scale", Vector3.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+## Nova partida: pedestais vazios e itens de volta.
+static func reset(level: Node3D, campaign: String) -> void:
+	for node in level.get_children():
+		if node.has_node("Placed"):
+			node.get_node("Placed").free()
+	for def in Missions.list(campaign):
+		if def.kind != "place":
+			continue
+		for item in def.pairs:
+			var tablet := level.get_node_or_null(NodePath(str(item))) as Node3D
+			if tablet != null:
+				tablet.visible = true
+				tablet.add_to_group("collectable")
