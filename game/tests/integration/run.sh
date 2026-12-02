@@ -3,6 +3,7 @@
 #   1. servidor + 2 clientes em script (coleta validada, entrada adulterada, mensagens inválidas, saída de cliente);
 #   2. outro servidor + 9 conexões: só 8 entram.
 #   3. missão da colheita: 2 clientes colhem os 10 feixes, a conclusão é registrada uma vez e quem entra depois a vê.
+#   4. quem sai carregando um item o devolve ao nível.
 # Uso, na raiz do repositório:  GODOT=/caminho/do/godot bash game/tests/integration/run.sh
 # (rode antes: godot --headless --path game --import)
 set -u
@@ -69,10 +70,22 @@ kill -0 "$SERVER3" 2>/dev/null; ALIVE3=$?
 [ "$RL" -eq 0 ] || fail "cliente tardio (código $RL)"
 [ "$CONCLUSOES" -eq 3 ] || fail "o servidor registrou $CONCLUSOES conclusões, esperado 3 (uma por missão)"
 [ "$ALIVE3" -eq 0 ] || fail "o servidor caiu na missão"
+
+# 4. quem sai carregando devolve o item: um cliente coleta um saco e sai; outro entra e coleta o mesmo saco
+start_server "$((PORT + 3))" "$LOGS/server4.log"
+SERVER4=$SERVER
+dbot() { godot_script res://tests/integration/bot.gd -- --role="$1" --port="$((PORT + 3))" >"$LOGS/$1.log" 2>&1; }
+dbot drop; RD=$?
+dbot pick; RP=$?
+kill -0 "$SERVER4" 2>/dev/null; ALIVE4=$?
+[ "$RD" -eq 0 ] || fail "cliente que coleta e sai (código $RD)"
+[ "$RP" -eq 0 ] || fail "cliente que recolhe o item devolvido (código $RP)"
+[ "$(grep -c "Saco01 devolvido" "$LOGS/server4.log")" -eq 2 ] || fail "esperadas 2 devoluções do saco (os dois clientes saem carregando)"
+[ "$ALIVE4" -eq 0 ] || fail "o servidor caiu na devolução"
 if [ "$status" -ne 0 ]; then
-	for f in server a b server2 fill server3 w0 w1 late; do echo "----- $f.log"; cat "$LOGS/$f.log"; done
+	for f in server a b server2 fill server3 w0 w1 late server4 drop pick; do echo "----- $f.log"; cat "$LOGS/$f.log"; done
 else
-	echo "rede ok: 2 clientes, coleta validada pelo servidor, 9ª conexão recusada, três missões concluídas, cada uma uma vez"
+	echo "rede ok: 2 clientes, coleta validada pelo servidor, 9ª conexão recusada, três missões concluídas, cada uma uma vez, item devolvido por quem sai"
 	grep -E "coletou|recusado" "$LOGS/server.log"
 fi
 exit "$status"

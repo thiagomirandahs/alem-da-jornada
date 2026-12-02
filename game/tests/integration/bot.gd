@@ -51,6 +51,10 @@ func _initialize() -> void:
 			await _role_worker(0)
 		"w1":
 			await _role_worker(1)
+		"drop":
+			await _role_drop()
+		"pick":
+			await _role_pick()
 		"late":
 			await _role_late()
 		"b":
@@ -165,6 +169,22 @@ func _carry_and_deliver(prefix: String, zone: String, part: int) -> bool:
 		if not _expect(reply == ACCEPTED, "entrega em %s deveria ser aceita, veio '%s'" % [zone, reply]):
 			return false
 	return true
+
+
+## Coleta um saco e sai sem entregar.
+func _role_drop() -> void:
+	var me := get_multiplayer().get_unique_id()
+	await _wait_until(func() -> bool: return _players.has(me))
+	if await _collect("Saco01"):
+		_pass()
+
+
+## Entra depois e deve conseguir coletar o saco que o outro largou ao sair.
+func _role_pick() -> void:
+	var me := get_multiplayer().get_unique_id()
+	await _wait_until(func() -> bool: return _players.has(me))
+	if await _collect("Saco01"):
+		_pass()
 
 
 ## Entra depois da conclusão e já deve receber todas as missões concluídas.

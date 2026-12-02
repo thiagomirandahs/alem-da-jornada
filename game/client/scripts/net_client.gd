@@ -38,6 +38,7 @@ func _ready() -> void:
 	_session.collect_confirmed.connect(_on_collected)
 	_session.collect_denied.connect(_on_denied)
 	_session.mission_updated.connect(_on_mission)
+	_session.item_returned.connect(_on_returned)
 	_touch_enabled = OS.has_feature("mobile") or args.has("--touch")
 	if _touch_enabled:
 		var touch := TouchControls.new()
@@ -125,9 +126,10 @@ func _spawn(peer: int, position_now: Vector3, is_local: bool) -> void:
 
 
 func _on_collected(id: String, by: int) -> void:
-	var node := $Level.get_node_or_null(NodePath(id))
+	var node := $Level.get_node_or_null(NodePath(id)) as Node3D
 	if node != null and node.is_in_group("collectable"):
-		node.queue_free()
+		node.visible = false # escondido, não apagado: volta se quem o carrega sair
+		node.remove_from_group("collectable")
 	_message = "Você coletou %s" % id if by == multiplayer.get_unique_id() else "Jogador %d coletou %s" % [by, id]
 	_update_hud()
 
@@ -184,3 +186,12 @@ func _zone_in_reach() -> String:
 		if here.distance_to((node as Node3D).global_position) <= Delivery.REACH:
 			return str(node.name)
 	return ""
+
+
+func _on_returned(id: String) -> void:
+	var node := $Level.get_node_or_null(NodePath(id)) as Node3D
+	if node != null:
+		node.visible = true
+		node.add_to_group("collectable")
+	_message = "%s voltou ao lugar" % id
+	_update_hud()
