@@ -94,10 +94,15 @@ static func _marker(level: Node3D, item: String, item_text: String, place: Strin
 		spot.get_node("Mesh").visible = false
 		spot.add_child(LowPoly.frustum(Vector2(1.6, 1.6), Vector2(1.2, 1.2), 0.5, "creme", Vector3(0, -spot.position.y, 0)))
 		spot.add_child(LowPoly.frustum(Vector2(1.3, 1.3), Vector2(1.3, 1.3), 0.08, "dourado_antigo", Vector3(0, 0.5 - spot.position.y, 0)))
-		spot.add_child(_label(place_text, Vector3(0, 1.9, 0), "creme", 0.009))
+		spot.add_child(_label(place_text, Vector3(0, 1.9, 0), "creme", 0.005))
 
 
 static func _label(text: String, pos: Vector3, color: String, size: float = 0.006) -> Label3D:
 	var label := ArtLabel.make(text, pos, size, color)
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED # sempre de frente para quem olha
+	label.no_depth_test = false # no jogo o rótulo não atravessa parede
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD
+	label.width = 560.0
+	label.outline_size = 28
+	label.outline_modulate = Palette.color("tinta")
 	return label
