@@ -16,6 +16,7 @@ var _confirmations := 0
 var _confirmed_by := 0
 var _denied := ""
 var _deliveries := 0
+var _resets := 0
 var _side := 0.0 # deslocamento lateral de cada colhedor
 var _mission_progress: Dictionary = {}
 var _mission_done: Dictionary = {} # id da missão -> concluída
@@ -37,6 +38,7 @@ func _initialize() -> void:
 	_session.collect_confirmed.connect(_on_confirmed)
 	_session.collect_denied.connect(_on_denied)
 	_session.mission_updated.connect(_on_mission)
+	_session.match_reset.connect(func() -> void: _resets += 1)
 	_session.delivery_confirmed.connect(func(_id: String, _by: int) -> void: _deliveries += 1)
 	var peer := ENetMultiplayerPeer.new()
 	if peer.create_client("127.0.0.1", port) != OK:
@@ -211,7 +213,10 @@ func _role_timeline() -> void:
 		if not _expect(reply == ACCEPTED, "%s em %s deveria ser aceito, veio %s" % [item, pairs[item], reply]):
 			return
 	await _wait_until(func() -> bool: return _mission_done.get("linha_do_tempo", false))
-	if _expect(_mission_progress["linha_do_tempo"] == Vector2i(5, 5), "progresso final errado: %s" % [_mission_progress]):
+	if not _expect(_mission_progress["linha_do_tempo"] == Vector2i(5, 5), "progresso final errado: %s" % [_mission_progress]):
+		return
+	await _wait_until(func() -> bool: return _resets > 0 and _mission_progress["linha_do_tempo"] == Vector2i(0, 5)) # a partida recomeça
+	if _expect(not _mission_done["linha_do_tempo"], "depois do reinício a missão não pode estar concluída"):
 		_pass()
 
 
