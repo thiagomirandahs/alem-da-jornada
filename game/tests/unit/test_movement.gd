@@ -49,3 +49,9 @@ func test_entrada_de_rede_malformada_e_recusada() -> String:
 
 func _expect(actual: Vector3, expected: Vector3) -> String:
 	return "" if actual.is_equal_approx(expected) else "esperado %s, obtido %s" % [expected, actual]
+
+
+func test_cair_para_fora_do_mapa_e_detectado() -> String:
+	if Movement.fell(0.1) or not Movement.fell(Movement.FALL_LIMIT - 0.1):
+		return "limite de queda errado"
+	return ""

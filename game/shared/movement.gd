@@ -4,6 +4,7 @@ extends RefCounted
 
 const SPEED := 5.0
 const MAX_INPUT := 1000.0
+const FALL_LIMIT := -5.0 # abaixo disto o jogador caiu para fora do mapa
 
 
 ## Aceita só entrada bem formada vinda da rede: tipos certos e números finitos (NaN contaminaria a posição).
@@ -21,3 +22,7 @@ static func step(velocity: Vector3, input: Vector2, yaw: float, on_floor: bool, 
 	if not on_floor:
 		next.y -= gravity * delta
 	return next
+
+
+static func fell(position_y: float) -> bool:
+	return position_y < FALL_LIMIT
