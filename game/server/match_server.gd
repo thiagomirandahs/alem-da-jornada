@@ -114,6 +114,12 @@ func _on_peer_disconnected(peer: int) -> void:
 	_bodies.erase(peer)
 	_inputs.erase(peer)
 	_last_collect.erase(peer)
+	for def in Missions.LIST: # o que ele carregava volta ao lugar; o que já colheu ou entregou fica
+		if def.kind == "deliver":
+			for id in Delivery.carried_by(peer, def.prefix, _taken, _delivered):
+				_taken.erase(id)
+				_session.push_returned.rpc(id)
+				print("%s devolvido: jogador %d saiu" % [id, peer])
 	print("jogador %d saiu (%d/%d)" % [peer, _bodies.size(), Session.MAX_PLAYERS])
 
 
