@@ -191,32 +191,34 @@ func _role_pick() -> void:
 		_pass()
 
 
-## Linha do tempo: lugar errado é recusado e o item fica; cada marco no seu lugar conclui a missão.
+## Campanha de Daniel: lugar errado é recusado e o item fica; cada missão de associar conclui em ordem; a partida reinicia.
 func _role_timeline() -> void:
 	var me := get_multiplayer().get_unique_id()
 	await _wait_until(func() -> bool: return _players.has(me))
-	var pairs: Dictionary = Missions.find("linha_do_tempo").pairs
-	if not await _collect("Marco457"):
+	var defs := Missions.list("daniel")
+	var first: Dictionary = defs[0]
+	var items: Array = first.pairs.keys()
+	if not await _collect(items[0]):
 		return
-	await _walk_to(_level_position("Vaga1844"))
+	var wrong: String = first.pairs[items[1]] # lugar de outro item
+	await _walk_to(_level_position(wrong))
 	await create_timer(0.4).timeout
-	var reply := await _request_deliver("Vaga1844")
+	var reply := await _request_deliver(wrong)
 	if not _expect(reply == Delivery.WRONG_PLACE, "lugar errado deveria recusar, veio %s" % reply):
 		return
-	for item in pairs:
-		if item != "Marco457" and not await _collect(item):
-			return
-	for item in pairs:
-		await _walk_to(_level_position(pairs[item]))
-		await create_timer(0.4).timeout
-		reply = await _request_deliver(pairs[item])
-		if not _expect(reply == ACCEPTED, "%s em %s deveria ser aceito, veio %s" % [item, pairs[item], reply]):
-			return
-	await _wait_until(func() -> bool: return _mission_done.get("linha_do_tempo", false))
-	if not _expect(_mission_progress["linha_do_tempo"] == Vector2i(5, 5), "progresso final errado: %s" % [_mission_progress]):
-		return
-	await _wait_until(func() -> bool: return _resets > 0 and _mission_progress["linha_do_tempo"] == Vector2i(0, 5)) # a partida recomeça
-	if _expect(not _mission_done["linha_do_tempo"], "depois do reinício a missão não pode estar concluída"):
+	for def in defs:
+		for item in def.pairs:
+			if item != items[0] and not await _collect(item):
+				return
+		for item in def.pairs:
+			await _walk_to(_level_position(def.pairs[item]))
+			await create_timer(0.4).timeout
+			reply = await _request_deliver(def.pairs[item])
+			if not _expect(reply == ACCEPTED, "%s em %s deveria ser aceito, veio %s" % [item, def.pairs[item], reply]):
+				return
+		await _wait_until(func() -> bool: return _mission_done.get(def.id, false))
+	await _wait_until(func() -> bool: return _resets > 0 and not _mission_done[first.id]) # a partida recomeça
+	if _expect(_mission_progress[first.id] == Vector2i(0, items.size()), "depois do reinício o progresso deveria zerar: %s" % [_mission_progress]):
 		_pass()
 
 

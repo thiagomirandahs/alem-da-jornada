@@ -23,6 +23,9 @@ var _frames: FrameStats # só em builds de debug: imprime o tempo de quadro a ca
 var _campaign := "" # descoberta pela primeira missão que o servidor informa
 var _carried: Array[String] = [] # o que este jogador pegou e ainda não entregou (só para mostrar; quem sabe é o servidor)
 var _all_done := false
+var _progress: Dictionary = {} # id da missão -> [feitos, meta, concluída]
+var _active := "" # missão ativa: a primeira não concluída
+var _taken: Dictionary = {} # itens que alguém já pegou (para não reaparecerem ao trocar de missão)
 var _hint_wait := 0.0
 var _hud: Hud
 
@@ -158,10 +161,8 @@ func _spawn(peer: int, position_now: Vector3, is_local: bool) -> void:
 
 
 func _on_collected(id: String, by: int) -> void:
-	var node := $Level.get_node_or_null(NodePath(id)) as Node3D
-	if node != null and node.is_in_group("collectable"):
-		node.visible = false # escondido, não apagado: volta se quem o carrega sair
-		node.remove_from_group("collectable")
+	_taken[id] = true
+	_hide_item(id)
 	if by == multiplayer.get_unique_id():
 		_carried.append(id)
 		_hud.set_carrying(_carried.map(_title))
@@ -186,6 +187,7 @@ func _on_returned(id: String) -> void:
 	if node != null:
 		node.visible = true
 		node.add_to_group("collectable")
+	_taken.erase(id)
 	_hud.toast("%s voltou ao lugar." % _title(id))
 
 
@@ -193,11 +195,33 @@ func _on_mission(mission: String, collected: int, target: int, done: bool) -> vo
 	if _campaign.is_empty():
 		_campaign = Missions.campaign_of(mission)
 		LevelArt.show_campaign($Level, _campaign)
-	var def := Missions.find(mission)
-	_hud.set_mission(def.get("title", mission), collected, target, done)
-	if done and not _all_done:
-		_hud.toast(def.get("done_text", "Missão concluída!"))
-	_all_done = done
+	var was_done: bool = _progress.get(mission, [0, 0, false])[2]
+	_progress[mission] = [collected, target, done]
+	if done and not was_done:
+		_hud.toast(Missions.find(mission).get("done_text", "Missão concluída!"))
+	# a ativa é a primeira não concluída; com tudo concluído, fica a última na tela
+	var defs := Missions.list(_campaign)
+	var active: Dictionary = defs[-1]
+	_all_done = true
+	for def in defs:
+		if not _progress.get(def.id, [0, 0, false])[2]:
+			active = def
+			_all_done = false
+			break
+	if active.id != _active:
+		_active = active.id
+		LevelArt.show_mission($Level as Node3D, _campaign, _active)
+		for id in _taken:
+			_hide_item(id)
+	var state: Array = _progress.get(_active, [0, 0, false])
+	_hud.set_mission(active.get("title", _active), state[0], state[1], state[2])
+
+
+func _hide_item(id: String) -> void:
+	var node := $Level.get_node_or_null(NodePath(id)) as Node3D
+	if node != null:
+		node.visible = false # escondido, não apagado: volta se quem o carrega sair
+		node.remove_from_group("collectable")
 
 
 ## A partida recomeçou: itens de volta, pedestais vazios.
@@ -206,13 +230,16 @@ func _on_reset() -> void:
 	_carried.clear()
 	_all_done = false
 	_hud.set_carrying([])
-	_hud.toast("Nova partida. Monte a linha do tempo outra vez.")
+	_taken.clear()
+	_progress.clear()
+	_active = "" # as missões que o servidor manda a seguir refazem a tela
+	_hud.toast("Nova partida. Vamos outra vez.")
 
 
 ## O que fazer agora, conforme o que está perto e o que o jogador carrega.
 func _hint() -> String:
 	if _all_done:
-		return "Linha do tempo completa!"
+		return "Tudo completo! Nova partida em instantes."
 	var action := "Interagir" if _touch_enabled else "E"
 	var zone := _zone_in_reach()
 	if not zone.is_empty() and not _carried.is_empty():
@@ -222,8 +249,8 @@ func _hint() -> String:
 	if not id.is_empty() and here.distance_to(($Level.get_node(NodePath(id)) as Node3D).global_position) <= Interaction.REACH:
 		return "%s: pegar %s" % [action, _title(id)]
 	if _carried.is_empty():
-		return "Procure as tabuletas com os anos"
-	return "Leve cada ano ao pedestal do acontecimento certo"
+		return Missions.find(_active).get("hint_find", "Procure os itens da missão")
+	return Missions.find(_active).get("hint_carry", "Leve cada item ao lugar certo")
 
 
 func _nearest_collectable_id() -> String:

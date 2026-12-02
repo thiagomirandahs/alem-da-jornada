@@ -331,3 +331,45 @@ position = Vector3(14, 0.5, -13)
 [node name="Mesh" type="MeshInstance3D" parent="Vaga1844"]
 mesh = SubResource("BoxMesh_sack")
 material_override = SubResource("StandardMaterial3D_granary")
+
+[node name="DecretoCiro" type="Node3D" parent="." groups=["collectable"]]
+position = Vector3(-8, 0.25, 6)
+
+[node name="Mesh" type="MeshInstance3D" parent="DecretoCiro"]
+mesh = SubResource("BoxMesh_sack")
+material_override = SubResource("StandardMaterial3D_sack")
+
+[node name="DecretoDario" type="Node3D" parent="." groups=["collectable"]]
+position = Vector3(0, 0.25, 8)
+
+[node name="Mesh" type="MeshInstance3D" parent="DecretoDario"]
+mesh = SubResource("BoxMesh_sack")
+material_override = SubResource("StandardMaterial3D_sack")
+
+[node name="DecretoArtaxerxes" type="Node3D" parent="." groups=["collectable"]]
+position = Vector3(8, 0.25, 6)
+
+[node name="Mesh" type="MeshInstance3D" parent="DecretoArtaxerxes"]
+mesh = SubResource("BoxMesh_sack")
+material_override = SubResource("StandardMaterial3D_sack")
+
+[node name="LugarTemplo" type="Node3D" parent="." groups=["delivery_zone"]]
+position = Vector3(-7, 0.5, -13)
+
+[node name="Mesh" type="MeshInstance3D" parent="LugarTemplo"]
+mesh = SubResource("BoxMesh_sack")
+material_override = SubResource("StandardMaterial3D_sack")
+
+[node name="LugarConfirma" type="Node3D" parent="." groups=["delivery_zone"]]
+position = Vector3(0, 0.5, -13)
+
+[node name="Mesh" type="MeshInstance3D" parent="LugarConfirma"]
+mesh = SubResource("BoxMesh_sack")
+material_override = SubResource("StandardMaterial3D_sack")
+
+[node name="LugarCidade" type="Node3D" parent="." groups=["delivery_zone"]]
+position = Vector3(7, 0.5, -13)
+
+[node name="Mesh" type="MeshInstance3D" parent="LugarCidade"]
+mesh = SubResource("BoxMesh_sack")
+material_override = SubResource("StandardMaterial3D_sack")
