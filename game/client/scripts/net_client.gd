@@ -14,6 +14,7 @@ var _rig: CameraRig # câmera do jogador local; só existe depois do primeiro es
 var _touch_enabled := false
 var _touch_move := Vector2.ZERO # direção do joystick de toque
 var _frames: FrameStats # só em builds de debug: imprime o tempo de quadro a cada 5 s (logcat no Android)
+var _figures: Dictionary = {} # peer -> figura do kit, que gira para onde anda (só visual)
 var _message := ""
 var _missions: Dictionary = {} # id da missão -> linha do HUD
 
@@ -48,6 +49,7 @@ func _ready() -> void:
 		touch.interacted.connect(_interact)
 	if OS.is_debug_build():
 		_frames = FrameStats.new()
+	_dress_level()
 	_message = "Conectando a %s..." % address
 	_update_hud()
 
@@ -63,7 +65,12 @@ func _physics_process(_delta: float) -> void:
 func _process(delta: float) -> void:
 	for peer in _avatars:
 		var avatar: Node3D = _avatars[peer]
+		var before := avatar.position
 		avatar.position = avatar.position.lerp(_targets[peer], 1.0 - exp(-SMOOTHING * delta))
+		var step := avatar.position - before
+		if _figures.has(peer) and Vector2(step.x, step.z).length() > 0.001:
+			var figure: Node3D = _figures[peer]
+			figure.rotation.y = lerp_angle(figure.rotation.y, atan2(step.x, step.z), 1.0 - exp(-12.0 * delta))
 	if _frames != null:
 		_frames.record(delta)
 		if _frames.seconds >= FRAME_REPORT_SEC:
@@ -108,14 +115,17 @@ func _on_state(_tick: int, players: Dictionary) -> void:
 			_avatars[peer].queue_free()
 			_avatars.erase(peer)
 			_targets.erase(peer)
+			_figures.erase(peer)
 	_update_hud()
 
 
 func _spawn(peer: int, position_now: Vector3, is_local: bool) -> void:
 	var avatar: Node3D = AVATAR.instantiate()
-	var material := StandardMaterial3D.new()
-	material.albedo_color = Color(0.2, 0.5, 0.9) if is_local else Color(0.9, 0.5, 0.2)
-	(avatar.get_node("Body") as MeshInstance3D).material_override = material
+	(avatar.get_node("Body") as MeshInstance3D).visible = false # a figura do kit substitui a cápsula
+	var figure := Figures.build(Roles.jose_administrador() if is_local else Roles.trabalhador())
+	figure.rotation.y = PI # de costas para a câmera ao entrar; depois vira para onde anda
+	avatar.add_child(figure)
+	_figures[peer] = figure
 	avatar.position = position_now
 	$Avatars.add_child(avatar)
 	_avatars[peer] = avatar
@@ -195,3 +205,16 @@ func _on_returned(id: String) -> void:
 		node.add_to_group("collectable")
 	_message = "%s voltou ao lugar" % id
 	_update_hud()
+
+
+## Só visual (cliente): troca as caixas do nível por modelos do kit de arte. O servidor continua usando só as posições.
+func _dress_level() -> void:
+	var models := {"Trigo": Architecture.wheat_patch.bind(1, 3), "Saco": Architecture.grain_basket, "Jarro": Architecture.jar,
+		"Celeiro": Architecture.granary, "Armazem": Architecture.egypt_house}
+	for node in $Level.get_children():
+		for prefix in models:
+			if str(node.name).begins_with(prefix) and node.has_node("Mesh"):
+				node.get_node("Mesh").visible = false
+				var model: Node3D = models[prefix].call()
+				model.position.y = -node.position.y # o nó fica a 0,3 m do chão, o modelo nasce no chão
+				node.add_child(model)
