@@ -45,9 +45,13 @@ Na execução que falhou, um colhedor entregou um saco e na entrega seguinte rec
 
 **Consequência visível:** o jogo em `main` voltou a ter cápsula azul e caixas, e o mapa não tem paredes (dá para cair). A versão com arte está nas duas branches acima.
 
-## Próxima etapa combinada
+## Corrigido depois da consolidação
 
-Corrigir o travamento da missão quando um jogador sai carregando recursos. Nenhuma funcionalidade nova antes disso. As 29 issues do backlog **não** foram criadas.
+- PR #22 (issue #21), mesclado em `cd796ca`: itens carregados voltam ao nível quando o jogador sai. Resolve o item 3 da auditoria. Não visto em cliente com tela, só por bots.
+
+## Próxima etapa
+
+A definir com o autor. Candidatas, pela auditoria: estabilizar o teste de integração (jogadores se empurram) e trazer para `main` a arte no jogo e o reinício. As 29 issues do backlog **não** foram criadas.
 
 ## Não verificado
 
