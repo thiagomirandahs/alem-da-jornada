@@ -7,8 +7,12 @@ extends RefCounted
 const HEIGHT := 1.64
 
 
+# Peças com 12 cm ou mais ganham cantos chanfrados; as finas (barras, faixas, detalhes) ficam retas e baratas.
 static func _fr(parent: Node3D, base: Vector2, top: Vector2, h: float, color: String, pos: Vector3 = Vector3.ZERO, rot: Vector3 = Vector3.ZERO, offset: Vector2 = Vector2.ZERO) -> void:
-	parent.add_child(LowPoly.frustum(base, top, h, color, pos, rot, offset))
+	if minf(minf(base.x, base.y), minf(top.x, top.y)) >= 0.12 and h >= 0.05:
+		parent.add_child(LowPoly.rounded(base, top, h, color, pos, rot, offset))
+	else:
+		parent.add_child(LowPoly.frustum(base, top, h, color, pos, rot, offset))
 
 
 static func _bx(parent: Node3D, size: Vector3, color: String, pos: Vector3, rot: Vector3 = Vector3.ZERO) -> void:
