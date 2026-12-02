@@ -30,6 +30,8 @@ static func build(o: Dictionary = {}) -> Node3D:
 	_outfit(root, skin, o)
 	for item in o.get("items", []):
 		_item(root, item)
+	# roupa longa cobre as pernas: o passo é curto para a perna não atravessar o tecido
+	root.set_meta("leg_swing", 0.16 if o.get("outfit", "tunica") in ["robe", "tunica_longa", "saiote_longo"] else 0.5)
 	root.scale = Vector3(o.get("girth", 1.0), o.get("height", 1.0), o.get("girth", 1.0))
 	return root
 
@@ -81,8 +83,11 @@ static func _body(root: Node3D, skin: String) -> void:
 
 static func _head(root: Node3D, skin: String, o: Dictionary) -> void:
 	var hair: String = o.get("hair", "cabelo_preto")
-	_fr(root, Vector2(0.27, 0.29), Vector2(0.4, 0.4), 0.4, skin, Vector3(0, 1.18, 0)) # cabeça: mais larga em cima, queixo estreito
-	_fr(root, Vector2(0.4, 0.4), Vector2(0.3, 0.29), 0.06, skin, Vector3(0, 1.58, 0)) # calota: arredonda o alto da cabeça
+	# cabeça em quatro faixas (queixo, rosto, testa, calota): o contorno deixa de ser um retângulo
+	_fr(root, Vector2(0.25, 0.27), Vector2(0.4, 0.4), 0.16, skin, Vector3(0, 1.18, 0))
+	_fr(root, Vector2(0.4, 0.4), Vector2(0.4, 0.4), 0.16, skin, Vector3(0, 1.34, 0))
+	_fr(root, Vector2(0.4, 0.4), Vector2(0.36, 0.36), 0.08, skin, Vector3(0, 1.5, 0))
+	_fr(root, Vector2(0.36, 0.36), Vector2(0.24, 0.24), 0.06, skin, Vector3(0, 1.58, 0))
 	for side in [-1.0, 1.0]:
 		_bx(root, Vector3(0.03, 0.08, 0.05), skin, Vector3(side * 0.205, 1.4, 0.0))
 		_bx(root, Vector3(0.055, 0.07, 0.02), "tinta", Vector3(side * 0.09, 1.46, 0.19)) # olho
