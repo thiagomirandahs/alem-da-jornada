@@ -37,3 +37,34 @@ func test_missao_ativa_e_a_primeira_nao_concluida() -> String:
 
 func _expect(expected: String, actual: String) -> String:
 	return "" if expected == actual else "esperado '%s', obtido '%s'" % [expected, actual]
+
+
+const PAIRS := {"Marco457": "Vaga457", "Marco27": "Vaga27"}
+const PLACES := {"Vaga457": Vector3(0, 0, 0), "Vaga27": Vector3(7, 0, 0)}
+
+
+func test_associar_aceita_no_lugar_certo() -> String:
+	return _expect("", Delivery.check_place(Vector3(0, 0, 1), PLACES, "Vaga457", ["Marco457"], PAIRS)) \
+		+ _expect("Marco457", Delivery.match_for("Vaga457", ["Marco27", "Marco457"], PAIRS))
+
+
+func test_associar_recusa_no_lugar_errado() -> String:
+	return _expect(Delivery.WRONG_PLACE, Delivery.check_place(Vector3(7, 0, 1), PLACES, "Vaga27", ["Marco457"], PAIRS))
+
+
+func test_associar_recusa_longe_e_sem_carga() -> String:
+	return _expect(Delivery.TOO_FAR, Delivery.check_place(Vector3(30, 0, 0), PLACES, "Vaga457", ["Marco457"], PAIRS)) \
+		+ _expect(Delivery.NOT_CARRYING, Delivery.check_place(Vector3(0, 0, 1), PLACES, "Vaga457", [], PAIRS))
+
+
+func test_carrega_dentre_os_ids_da_missao() -> String:
+	var carried := Delivery.carried_of(7, ["Marco27", "Marco457"], {"Marco457": 7, "Marco27": 9}, {})
+	return "" if carried == ["Marco457"] else "esperado [Marco457], obtido %s" % [carried]
+
+
+func test_campanhas_sabem_o_que_e_seu() -> String:
+	if not Missions.owns("daniel", "Marco457") or not Missions.owns("daniel", "Vaga1844") or Missions.owns("daniel", "Trigo01"):
+		return "campanha de Daniel com itens errados"
+	if not Missions.owns("jose", "Trigo01") or not Missions.owns("jose", "Celeiro") or not Missions.owns("jose", "Basket") or Missions.owns("jose", "Marco27"):
+		return "campanha de José com itens errados"
+	return "" if Missions.campaign_of("linha_do_tempo") == "daniel" and Missions.list("nada").is_empty() else "campanha da missão errada"

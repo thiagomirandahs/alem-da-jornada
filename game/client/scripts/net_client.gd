@@ -6,6 +6,9 @@ extends Node3D
 const AVATAR := preload("res://client/scenes/avatar.tscn")
 const CAMERA_RIG := preload("res://client/scenes/camera_rig.tscn")
 const SMOOTHING := 25.0 # só suaviza o desenho entre dois estados; não prevê nada
+const REASONS := {"longe": "chegue mais perto", "coletado": "já foi pego", "inexistente": "não existe", "rapido": "calma, espere um instante",
+	"lugar_errado": "este não é o lugar do que você carrega", "zona_errada": "isso vai em outro lugar", "sem_carga": "você não está carregando nada",
+	"sem_missao": "não há entrega agora"}
 const FRAME_REPORT_SEC := 5.0
 
 var _avatars: Dictionary = {} # peer -> Node3D
@@ -17,6 +20,7 @@ var _frames: FrameStats # só em builds de debug: imprime o tempo de quadro a ca
 var _figures: Dictionary = {} # peer -> figura do kit, que gira para onde anda (só visual)
 var _message := ""
 var _missions: Dictionary = {} # id da missão -> linha do HUD
+var _campaign := "" # descoberta pela primeira missão que o servidor informa
 
 @onready var _session: Session = $Session
 @onready var _label: Label = $Hud/Label
@@ -140,12 +144,12 @@ func _on_collected(id: String, by: int) -> void:
 	if node != null and node.is_in_group("collectable"):
 		node.visible = false # escondido, não apagado: volta se quem o carrega sair
 		node.remove_from_group("collectable")
-	_message = "Você coletou %s" % id if by == multiplayer.get_unique_id() else "Jogador %d coletou %s" % [by, id]
+	_message = "Você pegou %s" % _title(id) if by == multiplayer.get_unique_id() else "Jogador %d pegou %s" % [by, _title(id)]
 	_update_hud()
 
 
 func _on_denied(id: String, reason: String) -> void:
-	_message = "Servidor recusou a coleta de %s: %s" % [id, reason]
+	_message = "%s: %s" % [_title(id), REASONS.get(reason, reason)]
 	_update_hud()
 
 
@@ -184,18 +188,13 @@ func _back_to_menu() -> void:
 
 
 func _on_mission(mission: String, collected: int, target: int, done: bool) -> void:
-	var title := str(mission).capitalize()
+	if _campaign.is_empty():
+		_campaign = Missions.campaign_of(mission)
+		LevelArt.show_campaign($Level, _campaign)
+	var title: String = Missions.find(mission).get("title", mission)
 	_missions[mission] = "%s: concluída!" % title if done else "%s: %d/%d" % [title, collected, target]
 	_update_hud()
 
-
-## Zona de entrega ao alcance (só para decidir qual pedido enviar; quem valida é o servidor).
-func _zone_in_reach() -> String:
-	var here: Vector3 = (_avatars[multiplayer.get_unique_id()] as Node3D).position
-	for node in get_tree().get_nodes_in_group("delivery_zone"):
-		if here.distance_to((node as Node3D).global_position) <= Delivery.REACH:
-			return str(node.name)
-	return ""
 
 
 func _on_returned(id: String) -> void:
@@ -205,3 +204,24 @@ func _on_returned(id: String) -> void:
 		node.add_to_group("collectable")
 	_message = "%s voltou ao lugar" % id
 	_update_hud()
+
+
+## Zona de entrega mais próxima ao alcance (só para decidir qual pedido enviar; quem valida é o servidor).
+func _zone_in_reach() -> String:
+	var here: Vector3 = (_avatars[multiplayer.get_unique_id()] as Node3D).position
+	var best := ""
+	var best_distance := Delivery.REACH
+	for node in get_tree().get_nodes_in_group("delivery_zone"):
+		var distance := here.distance_to((node as Node3D).global_position)
+		if distance <= best_distance:
+			best = str(node.name)
+			best_distance = distance
+	return best
+
+
+## Nome para mostrar ao jogador: o rótulo da campanha, se houver (ex.: "457 a.C." em vez de "Marco457").
+func _title(id: String) -> String:
+	for def in Missions.list(_campaign):
+		if def.get("labels", {}).has(id):
+			return def.labels[id]
+	return id

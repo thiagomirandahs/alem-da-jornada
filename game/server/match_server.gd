@@ -12,7 +12,8 @@ var _objects: Dictionary = {} # id -> posição dos itens coletáveis do nível
 var _taken: Dictionary = {} # id -> peer que coletou
 var _zones: Dictionary = {} # id -> posição das zonas de entrega
 var _delivered: Dictionary = {} # id -> peer que entregou
-var _needed: Array = [] # por missão (ordem de Missions.LIST): ids exigidos
+var _missions: Array = [] # missões da campanha escolhida (--campaign=)
+var _needed: Array = [] # por missão (ordem de _missions): ids exigidos
 var _mission_done: Array = [] # por missão: já concluída
 var _last_collect: Dictionary = {} # peer -> instante do último pedido (ms)
 var _spawned := 0
@@ -42,12 +43,20 @@ func _ready() -> void:
 	_session.input_received.connect(_on_input)
 	_session.collect_requested.connect(_on_collect_requested)
 	_session.deliver_requested.connect(_on_deliver_requested)
+	var campaign := CmdArgs.value(args, "campaign", Missions.DEFAULT)
+	_missions = Missions.list(campaign)
+	if _missions.is_empty():
+		printerr("ERRO: campanha desconhecida: %s" % campaign)
+		get_tree().quit(1)
+		return
 	for node in get_tree().get_nodes_in_group("collectable"):
-		_objects[str(node.name)] = (node as Node3D).global_position
+		if Missions.owns(campaign, str(node.name)): # itens de outra campanha não existem nesta partida
+			_objects[str(node.name)] = (node as Node3D).global_position
 	for node in get_tree().get_nodes_in_group("delivery_zone"):
-		_zones[str(node.name)] = (node as Node3D).global_position
-	for def in Missions.LIST:
-		_needed.append(Mission.required(_objects, def.prefix))
+		if Missions.owns(campaign, str(node.name)):
+			_zones[str(node.name)] = (node as Node3D).global_position
+	for def in _missions:
+		_needed.append(Missions.needed(def, _objects))
 		_mission_done.append(false)
 	if args.has("--stats"):
 		_stats = ServerStats.new()
@@ -107,8 +116,8 @@ func _on_peer_connected(peer: int) -> void:
 	_bodies[peer] = body
 	for id in _taken: # quem entra depois também precisa saber o que já foi coletado
 		_session.push_collected.rpc_id(peer, id, _taken[id])
-	for i in Missions.LIST.size():
-		_session.push_mission.rpc_id(peer, Missions.LIST[i].id, Mission.progress(_needed[i], _completions(i)), _needed[i].size(), _mission_done[i])
+	for i in _missions.size():
+		_session.push_mission.rpc_id(peer, _missions[i].id, Mission.progress(_needed[i], _completions(i)), _needed[i].size(), _mission_done[i])
 	print("jogador %d entrou (%d/%d)" % [peer, _bodies.size(), Session.MAX_PLAYERS])
 
 
@@ -118,9 +127,9 @@ func _on_peer_disconnected(peer: int) -> void:
 	_bodies.erase(peer)
 	_inputs.erase(peer)
 	_last_collect.erase(peer)
-	for def in Missions.LIST: # o que ele carregava volta ao lugar; o que já colheu ou entregou fica
-		if def.kind == "deliver":
-			for id in Delivery.carried_by(peer, def.prefix, _taken, _delivered):
+	for def in _missions: # o que ele carregava volta ao lugar; o que já colheu ou entregou fica
+		if def.kind != "collect":
+			for id in _carried(peer, def):
 				_taken.erase(id)
 				_session.push_returned.rpc(id)
 				print("%s devolvido: jogador %d saiu" % [id, peer])
@@ -164,12 +173,21 @@ func _on_deliver_requested(peer: int, zone: String) -> void:
 	if active.is_empty():
 		_session.push_denied.rpc_id(peer, zone, Delivery.NO_MISSION)
 		return
-	var carried := Delivery.carried_by(peer, active.prefix, _taken, _delivered)
-	var reason := Delivery.check((_bodies[peer] as CharacterBody3D).position, _zones, zone, active.zone, carried)
+	var carried := _carried(peer, active)
+	var here := (_bodies[peer] as CharacterBody3D).position
+	var item := ""
+	var reason := ""
+	if active.kind == "place": # cada item tem o seu lugar; no errado ele continua com o jogador
+		reason = Delivery.check_place(here, _zones, zone, carried, active.pairs)
+		item = Delivery.match_for(zone, carried, active.pairs)
+	else:
+		reason = Delivery.check(here, _zones, zone, active.zone, carried)
+		if reason.is_empty():
+			item = carried[0]
 	if reason.is_empty():
-		_delivered[carried[0]] = peer
-		_session.push_delivered.rpc(carried[0], peer)
-		print("jogador %d entregou %s em %s" % [peer, carried[0], zone])
+		_delivered[item] = peer
+		_session.push_delivered.rpc(item, peer)
+		print("jogador %d entregou %s em %s" % [peer, item, zone])
 		_update_missions()
 	else:
 		_session.push_denied.rpc_id(peer, zone, reason)
@@ -178,7 +196,7 @@ func _on_deliver_requested(peer: int, zone: String) -> void:
 
 ## O que conta como progresso da missão i: coletas ou entregas.
 func _completions(i: int) -> Dictionary:
-	return _taken if Missions.LIST[i].kind == "collect" else _delivered
+	return _taken if _missions[i].kind == "collect" else _delivered
 
 
 func _in_mission(id: String) -> bool:
@@ -191,16 +209,23 @@ func _in_mission(id: String) -> bool:
 ## Missão de entrega ativa (a primeira não concluída), ou {} se a ativa não é de entrega.
 func _active_delivery() -> Dictionary:
 	var i := Mission.active_index(_mission_done)
-	if i < Missions.LIST.size() and Missions.LIST[i].kind == "deliver":
-		return Missions.LIST[i]
+	if i < _missions.size() and _missions[i].kind != "collect":
+		return _missions[i]
 	return {}
 
 
 ## Informa o progresso de todas as missões e conclui, uma única vez, cada uma que atingiu a meta.
 func _update_missions() -> void:
-	for i in Missions.LIST.size():
+	for i in _missions.size():
 		var done := Mission.is_done(_needed[i], _completions(i))
-		_session.push_mission.rpc(Missions.LIST[i].id, Mission.progress(_needed[i], _completions(i)), _needed[i].size(), done)
+		_session.push_mission.rpc(_missions[i].id, Mission.progress(_needed[i], _completions(i)), _needed[i].size(), done)
 		if done and not _mission_done[i]:
 			_mission_done[i] = true
-			print("missão %s concluída: por jogador %s" % [Missions.LIST[i].id, Mission.contributions(_needed[i], _completions(i))])
+			print("missão %s concluída: por jogador %s" % [_missions[i].id, Mission.contributions(_needed[i], _completions(i))])
+
+
+## O que o jogador carrega da missão: coletou e ainda não entregou.
+func _carried(peer: int, def: Dictionary) -> Array[String]:
+	if def.kind == "place":
+		return Delivery.carried_of(peer, def.pairs.keys(), _taken, _delivered)
+	return Delivery.carried_by(peer, def.prefix, _taken, _delivered)

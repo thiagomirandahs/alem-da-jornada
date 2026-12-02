@@ -1,10 +1,71 @@
 class_name Missions
 extends RefCounted
-## Missões da campanha de José como dados (ADR-0010). Uma ativa por vez: a primeira ainda não concluída.
-## kind "collect": conta os ids coletados. kind "deliver": conta os ids entregues na zona.
+## Campanhas e suas missões como dados (ADR-0010, ADR-0011). Uma missão ativa por vez: a primeira não concluída.
+## kind "collect": conta os ids coletados (prefix).
+## kind "deliver": conta os ids entregues numa zona (prefix, zone).
+## kind "place": cada item tem o seu lugar certo (pairs: item -> zona); labels são os textos mostrados no cliente.
 
-const LIST: Array[Dictionary] = [
-	{"id": "colheita", "title": "Colheita", "kind": "collect", "prefix": "Trigo"},
-	{"id": "transporte", "title": "Transporte", "kind": "deliver", "prefix": "Saco", "zone": "Celeiro"},
-	{"id": "armazens", "title": "Armazéns", "kind": "deliver", "prefix": "Jarro", "zone": "Armazem"},
-]
+const DEFAULT := "daniel"
+const CAMPAIGNS := {
+	"daniel": [
+		{"id": "linha_do_tempo", "title": "A linha do tempo", "kind": "place",
+			"pairs": {"Marco457": "Vaga457", "Marco27": "Vaga27", "Marco31": "Vaga31", "Marco34": "Vaga34", "Marco1844": "Vaga1844"},
+			"labels": {"Marco457": "457 a.C.", "Marco27": "27 d.C.", "Marco31": "31 d.C.", "Marco34": "34 d.C.", "Marco1844": "1844",
+				"Vaga457": "O decreto de Artaxerxes", "Vaga27": "O batismo de Jesus", "Vaga31": "A cruz",
+				"Vaga34": "Fim das 70 semanas", "Vaga1844": "Purificação do santuário"}},
+	],
+	"jose": [
+		{"id": "colheita", "title": "Colheita", "kind": "collect", "prefix": "Trigo"},
+		{"id": "transporte", "title": "Transporte", "kind": "deliver", "prefix": "Saco", "zone": "Celeiro"},
+		{"id": "armazens", "title": "Armazéns", "kind": "deliver", "prefix": "Jarro", "zone": "Armazem"},
+	],
+}
+# shortcut: o cesto do teste de coleta pertence à campanha de José; some quando esse teste ganhar nível próprio.
+const EXTRA_OBJECTS := {"jose": ["Basket"]}
+
+
+## Missões da campanha; campanha desconhecida devolve lista vazia (o servidor recusa subir).
+static func list(campaign: String) -> Array:
+	return CAMPAIGNS.get(campaign, [])
+
+
+## Ids que a missão exige, em ordem, dentre os objetos do nível.
+static func needed(def: Dictionary, objects: Dictionary) -> Array[String]:
+	if def.kind != "place":
+		return Mission.required(objects, def.prefix)
+	var ids: Array[String] = []
+	for id in def.pairs:
+		if objects.has(id):
+			ids.append(id)
+	ids.sort()
+	return ids
+
+
+## O nó do nível (item ou zona) pertence à campanha?
+static func owns(campaign: String, node_name: String) -> bool:
+	if node_name in EXTRA_OBJECTS.get(campaign, []):
+		return true
+	for def in list(campaign):
+		if def.kind == "place":
+			if def.pairs.has(node_name) or node_name in def.pairs.values():
+				return true
+		elif node_name.begins_with(def.prefix) or node_name == def.get("zone", ""):
+			return true
+	return false
+
+
+## Campanha a que pertence a missão ("" se nenhuma) e a definição dela.
+static func campaign_of(mission_id: String) -> String:
+	for campaign in CAMPAIGNS:
+		for def in CAMPAIGNS[campaign]:
+			if def.id == mission_id:
+				return campaign
+	return ""
+
+
+static func find(mission_id: String) -> Dictionary:
+	for campaign in CAMPAIGNS:
+		for def in CAMPAIGNS[campaign]:
+			if def.id == mission_id:
+				return def
+	return {}

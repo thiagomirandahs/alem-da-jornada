@@ -271,3 +271,73 @@ visible = false
 position = Vector3(20.5, 2, 0)
 size = Vector3(1, 4, 41)
 use_collision = true
+
+[node name="Marco457" type="Node3D" parent="." groups=["collectable"]]
+position = Vector3(-12, 0.25, 8)
+
+[node name="Mesh" type="MeshInstance3D" parent="Marco457"]
+mesh = SubResource("BoxMesh_sack")
+material_override = SubResource("StandardMaterial3D_sack")
+
+[node name="Vaga457" type="Node3D" parent="." groups=["delivery_zone"]]
+position = Vector3(-14, 0.5, -13)
+
+[node name="Mesh" type="MeshInstance3D" parent="Vaga457"]
+mesh = SubResource("BoxMesh_sack")
+material_override = SubResource("StandardMaterial3D_granary")
+
+[node name="Marco27" type="Node3D" parent="." groups=["collectable"]]
+position = Vector3(-6, 0.25, 12)
+
+[node name="Mesh" type="MeshInstance3D" parent="Marco27"]
+mesh = SubResource("BoxMesh_sack")
+material_override = SubResource("StandardMaterial3D_sack")
+
+[node name="Vaga27" type="Node3D" parent="." groups=["delivery_zone"]]
+position = Vector3(-7, 0.5, -13)
+
+[node name="Mesh" type="MeshInstance3D" parent="Vaga27"]
+mesh = SubResource("BoxMesh_sack")
+material_override = SubResource("StandardMaterial3D_granary")
+
+[node name="Marco31" type="Node3D" parent="." groups=["collectable"]]
+position = Vector3(0, 0.25, 9)
+
+[node name="Mesh" type="MeshInstance3D" parent="Marco31"]
+mesh = SubResource("BoxMesh_sack")
+material_override = SubResource("StandardMaterial3D_sack")
+
+[node name="Vaga31" type="Node3D" parent="." groups=["delivery_zone"]]
+position = Vector3(0, 0.5, -13)
+
+[node name="Mesh" type="MeshInstance3D" parent="Vaga31"]
+mesh = SubResource("BoxMesh_sack")
+material_override = SubResource("StandardMaterial3D_granary")
+
+[node name="Marco34" type="Node3D" parent="." groups=["collectable"]]
+position = Vector3(7, 0.25, 13)
+
+[node name="Mesh" type="MeshInstance3D" parent="Marco34"]
+mesh = SubResource("BoxMesh_sack")
+material_override = SubResource("StandardMaterial3D_sack")
+
+[node name="Vaga34" type="Node3D" parent="." groups=["delivery_zone"]]
+position = Vector3(7, 0.5, -13)
+
+[node name="Mesh" type="MeshInstance3D" parent="Vaga34"]
+mesh = SubResource("BoxMesh_sack")
+material_override = SubResource("StandardMaterial3D_granary")
+
+[node name="Marco1844" type="Node3D" parent="." groups=["collectable"]]
+position = Vector3(13, 0.25, 7)
+
+[node name="Mesh" type="MeshInstance3D" parent="Marco1844"]
+mesh = SubResource("BoxMesh_sack")
+material_override = SubResource("StandardMaterial3D_sack")
+
+[node name="Vaga1844" type="Node3D" parent="." groups=["delivery_zone"]]
+position = Vector3(14, 0.5, -13)
+
+[node name="Mesh" type="MeshInstance3D" parent="Vaga1844"]
+mesh = SubResource("BoxMesh_sack")
+material_override = SubResource("StandardMaterial3D_granary")

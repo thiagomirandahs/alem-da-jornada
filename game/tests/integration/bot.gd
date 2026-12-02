@@ -55,6 +55,8 @@ func _initialize() -> void:
 			await _role_drop()
 		"pick":
 			await _role_pick()
+		"tl":
+			await _role_timeline()
 		"late":
 			await _role_late()
 		"b":
@@ -184,6 +186,32 @@ func _role_pick() -> void:
 	var me := get_multiplayer().get_unique_id()
 	await _wait_until(func() -> bool: return _players.has(me))
 	if await _collect("Saco01"):
+		_pass()
+
+
+## Linha do tempo: lugar errado é recusado e o item fica; cada marco no seu lugar conclui a missão.
+func _role_timeline() -> void:
+	var me := get_multiplayer().get_unique_id()
+	await _wait_until(func() -> bool: return _players.has(me))
+	var pairs: Dictionary = Missions.find("linha_do_tempo").pairs
+	if not await _collect("Marco457"):
+		return
+	await _walk_to(_level_position("Vaga1844"))
+	await create_timer(0.4).timeout
+	var reply := await _request_deliver("Vaga1844")
+	if not _expect(reply == Delivery.WRONG_PLACE, "lugar errado deveria recusar, veio %s" % reply):
+		return
+	for item in pairs:
+		if item != "Marco457" and not await _collect(item):
+			return
+	for item in pairs:
+		await _walk_to(_level_position(pairs[item]))
+		await create_timer(0.4).timeout
+		reply = await _request_deliver(pairs[item])
+		if not _expect(reply == ACCEPTED, "%s em %s deveria ser aceito, veio %s" % [item, pairs[item], reply]):
+			return
+	await _wait_until(func() -> bool: return _mission_done.get("linha_do_tempo", false))
+	if _expect(_mission_progress["linha_do_tempo"] == Vector2i(5, 5), "progresso final errado: %s" % [_mission_progress]):
 		_pass()
 
 
