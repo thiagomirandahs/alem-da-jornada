@@ -15,6 +15,7 @@ var _touch_enabled := false
 var _touch_move := Vector2.ZERO # direção do joystick de toque
 var _frames: FrameStats # só em builds de debug: imprime o tempo de quadro a cada 5 s (logcat no Android)
 var _message := ""
+var _missions: Dictionary = {} # id da missão -> linha do HUD
 
 @onready var _session: Session = $Session
 @onready var _label: Label = $Hud/Label
@@ -36,6 +37,7 @@ func _ready() -> void:
 	_session.state_received.connect(_on_state)
 	_session.collect_confirmed.connect(_on_collected)
 	_session.collect_denied.connect(_on_denied)
+	_session.mission_updated.connect(_on_mission)
 	_touch_enabled = OS.has_feature("mobile") or args.has("--touch")
 	if _touch_enabled:
 		var touch := TouchControls.new()
@@ -72,8 +74,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		_interact()
 
 
+## Tecla E e botão de toque: entrega se há zona ao alcance; senão, coleta o item mais próximo. O servidor valida.
 func _interact() -> void:
 	if _rig == null:
+		return
+	var zone := _zone_in_reach()
+	if not zone.is_empty():
+		_session.request_deliver.rpc_id(1, zone)
 		return
 	var id := _nearest_collectable_id()
 	if not id.is_empty():
@@ -143,9 +150,10 @@ func _nearest_collectable_id() -> String:
 
 
 func _update_hud() -> void:
-	var help := "Esquerda: andar | direita: câmera | Interagir: coletar" if _touch_enabled \
-		else "WASD: andar | mouse: câmera | E: coletar | Esc: soltar o mouse"
-	_label.text = "Você: jogador %d | Jogadores: %d\n%s\n%s" % [multiplayer.get_unique_id(), _avatars.size(), help, _message]
+	var help := "Esquerda: andar | direita: câmera | Interagir: coletar ou entregar" if _touch_enabled \
+		else "WASD: andar | mouse: câmera | E: coletar ou entregar | Esc: soltar o mouse"
+	_label.text = "Você: jogador %d | Jogadores: %d\n%s\n%s\n%s" % [
+		multiplayer.get_unique_id(), _avatars.size(), help, "\n".join(_missions.values()), _message]
 
 
 ## Pelo menu (Android) volta para a tela de conexão com o motivo; por linha de comando (PC) encerra com erro.
@@ -161,3 +169,18 @@ func _quit(message: String) -> void:
 func _back_to_menu() -> void:
 	multiplayer.multiplayer_peer = null
 	get_tree().change_scene_to_file(ClientConfig.CONNECT_SCENE)
+
+
+func _on_mission(mission: String, collected: int, target: int, done: bool) -> void:
+	var title := str(mission).capitalize()
+	_missions[mission] = "%s: concluída!" % title if done else "%s: %d/%d" % [title, collected, target]
+	_update_hud()
+
+
+## Zona de entrega ao alcance (só para decidir qual pedido enviar; quem valida é o servidor).
+func _zone_in_reach() -> String:
+	var here: Vector3 = (_avatars[multiplayer.get_unique_id()] as Node3D).position
+	for node in get_tree().get_nodes_in_group("delivery_zone"):
+		if here.distance_to((node as Node3D).global_position) <= Delivery.REACH:
+			return str(node.name)
+	return ""
