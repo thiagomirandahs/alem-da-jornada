@@ -123,6 +123,7 @@ func _spawn(peer: int, position_now: Vector3, is_local: bool) -> void:
 	var avatar: Node3D = AVATAR.instantiate()
 	(avatar.get_node("Body") as MeshInstance3D).visible = false # a figura do kit substitui a cápsula
 	var figure := Figures.build(Roles.jose_administrador() if is_local else Roles.trabalhador())
+	figure.rotation.y = PI # de costas para a câmera ao entrar; depois vira para onde anda
 	avatar.add_child(figure)
 	_figures[peer] = figure
 	avatar.position = position_now
