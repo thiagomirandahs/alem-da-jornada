@@ -87,11 +87,13 @@ func _process(delta: float) -> void:
 		if moving:
 			figure.rotation.y = lerp_angle(figure.rotation.y, atan2(step.x, step.z), 1.0 - exp(-12.0 * delta))
 			_walk[peer] = float(_walk.get(peer, 0.0)) + delta * 11.0
-		# passo: sobe e desce e inclina um pouco; parado, volta ao lugar
-		var phase: float = _walk.get(peer, 0.0)
-		var amount := 1.0 if moving else 0.0
-		figure.position.y = lerpf(figure.position.y, absf(sin(phase)) * 0.07 * amount, 1.0 - exp(-14.0 * delta))
-		figure.rotation.z = lerpf(figure.rotation.z, sin(phase) * 0.06 * amount, 1.0 - exp(-14.0 * delta))
+		# passo: pernas e braços alternam no quadril e no ombro; parado, tudo volta ao lugar
+		var swing := sin(float(_walk.get(peer, 0.0))) * (1.0 if moving else 0.0)
+		var blend := 1.0 - exp(-14.0 * delta)
+		for joint in [["LegL", 0.55], ["LegR", -0.55], ["ArmL", -0.45], ["ArmR", 0.45]]:
+			var part := figure.get_node(joint[0]) as Node3D
+			part.rotation.x = lerpf(part.rotation.x, swing * joint[1], blend)
+		figure.position.y = lerpf(figure.position.y, absf(swing) * 0.03, blend)
 	_hint_wait -= delta
 	if _hint_wait <= 0.0 and _rig != null:
 		_hint_wait = HINT_INTERVAL_SEC

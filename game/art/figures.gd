@@ -44,16 +44,37 @@ static func build_head(o: Dictionary = {}) -> Node3D:
 	return holder
 
 
+const HIP_Y := 0.62
+const SHOULDER_Y := 1.1
+const ARM_X := 0.28
+
+
+## Articulação: tudo o que for filho dela gira junto (perna no quadril, braço no ombro). Quem anima é o jogo.
+static func _joint(root: Node3D, joint_name: String, pos: Vector3) -> Node3D:
+	var joint := Node3D.new()
+	joint.name = joint_name
+	joint.position = pos
+	root.add_child(joint)
+	return joint
+
+
+## Braço de um lado ("ArmL" é o de x negativo). As roupas e os objetos da mão entram aqui para acompanhar o movimento.
+static func arm(root: Node3D, side: float) -> Node3D:
+	return root.get_node("ArmL" if side < 0.0 else "ArmR") as Node3D
+
+
 static func _body(root: Node3D, skin: String) -> void:
 	for side in [-1.0, 1.0]:
-		var x: float = side * 0.1
-		_fr(root, Vector2(0.1, 0.1), Vector2(0.13, 0.13), 0.28, skin, Vector3(x, 0.04, 0.0)) # canela
-		_fr(root, Vector2(0.13, 0.13), Vector2(0.16, 0.16), 0.3, skin, Vector3(x, 0.32, 0.0)) # coxa
-		_fr(root, Vector2(0.12, 0.26), Vector2(0.11, 0.21), 0.04, "marrom_escuro", Vector3(x, 0.0, 0.03)) # sandália
-		_bx(root, Vector3(0.1, 0.02, 0.02), "marrom", Vector3(x, 0.07, 0.07))
-		_fr(root, Vector2(0.095, 0.095), Vector2(0.125, 0.125), 0.28, skin, Vector3(side * 0.28, 0.82, 0.0)) # braço
-		_fr(root, Vector2(0.08, 0.08), Vector2(0.095, 0.095), 0.25, skin, Vector3(side * 0.28, 0.57, 0.0)) # antebraço
-		_fr(root, Vector2(0.075, 0.06), Vector2(0.09, 0.07), 0.09, skin, Vector3(side * 0.28, 0.48, 0.0)) # mão
+		var suffix := "L" if side < 0.0 else "R"
+		var leg := _joint(root, "Leg" + suffix, Vector3(side * 0.1, HIP_Y, 0))
+		_fr(leg, Vector2(0.1, 0.1), Vector2(0.13, 0.13), 0.28, skin, Vector3(0, 0.04 - HIP_Y, 0.0)) # canela
+		_fr(leg, Vector2(0.13, 0.13), Vector2(0.16, 0.16), 0.3, skin, Vector3(0, 0.32 - HIP_Y, 0.0)) # coxa
+		_fr(leg, Vector2(0.12, 0.26), Vector2(0.11, 0.21), 0.04, "marrom_escuro", Vector3(0, -HIP_Y, 0.03)) # sandália
+		_bx(leg, Vector3(0.1, 0.02, 0.02), "marrom", Vector3(0, 0.07 - HIP_Y, 0.07))
+		var upper := _joint(root, "Arm" + suffix, Vector3(side * ARM_X, SHOULDER_Y, 0))
+		_fr(upper, Vector2(0.095, 0.095), Vector2(0.125, 0.125), 0.28, skin, Vector3(0, 0.82 - SHOULDER_Y, 0.0)) # braço
+		_fr(upper, Vector2(0.08, 0.08), Vector2(0.095, 0.095), 0.25, skin, Vector3(0, 0.57 - SHOULDER_Y, 0.0)) # antebraço
+		_fr(upper, Vector2(0.075, 0.06), Vector2(0.09, 0.07), 0.09, skin, Vector3(0, 0.48 - SHOULDER_Y, 0.0)) # mão
 	_fr(root, Vector2(0.28, 0.19), Vector2(0.46, 0.24), 0.48, skin, Vector3(0, 0.62, 0)) # tronco: cintura estreita, ombros largos
 	_fr(root, Vector2(0.13, 0.13), Vector2(0.12, 0.12), 0.09, skin, Vector3(0, 1.1, 0)) # pescoço
 
@@ -167,8 +188,8 @@ static func _outfit(root: Node3D, skin: String, o: Dictionary) -> void:
 			for side in [-1.0, 1.0]:
 				var sleeve_h: float = 0.5 if robe else 0.24
 				var y: float = 1.1 - sleeve_h
-				_fr(root, Vector2(0.14, 0.14), Vector2(0.17, 0.17), sleeve_h, main, Vector3(side * 0.28, y, 0.0))
-				_fr(root, Vector2(0.142, 0.142), Vector2(0.145, 0.145), 0.035, trim, Vector3(side * 0.28, y, 0.0))
+				_fr(arm(root, side), Vector2(0.14, 0.14), Vector2(0.17, 0.17), sleeve_h, main, Vector3(0, y - SHOULDER_Y, 0.0))
+				_fr(arm(root, side), Vector2(0.142, 0.142), Vector2(0.145, 0.145), 0.035, trim, Vector3(0, y - SHOULDER_Y, 0.0))
 			if robe:
 				_bx(root, Vector3(0.1, 0.8, 0.02), trim, Vector3(0, 0.5, 0.225), Vector3(-6, 0, 0))
 				for i in 13:
@@ -203,13 +224,13 @@ static func _item(root: Node3D, item: String) -> void:
 			_fr(root, Vector2(0.23, 0.11), Vector2(0.23, 0.11), 0.05, "marrom_escuro", Vector3(-0.32, 0.55, 0.04))
 			_bx(root, Vector3(0.035, 0.82, 0.02), "marrom_escuro", Vector3(-0.02, 0.84, 0.13), Vector3(0, 0, 38))
 		"tabuleta":
-			_fr(root, Vector2(0.16, 0.03), Vector2(0.15, 0.03), 0.22, "adobe", Vector3(-0.3, 0.46, 0.12), Vector3(20, 0, 0))
-			_bx(root, Vector3(0.1, 0.012, 0.012), "terracota", Vector3(-0.3, 0.55, 0.14), Vector3(20, 0, 0))
-			_bx(root, Vector3(0.1, 0.012, 0.012), "terracota", Vector3(-0.3, 0.6, 0.15), Vector3(20, 0, 0))
+			_fr(arm(root, -1.0), Vector2(0.16, 0.03), Vector2(0.15, 0.03), 0.22, "adobe", Vector3(-0.02, 0.46 - SHOULDER_Y, 0.12), Vector3(20, 0, 0))
+			_bx(arm(root, -1.0), Vector3(0.1, 0.012, 0.012), "terracota", Vector3(-0.02, 0.55 - SHOULDER_Y, 0.14), Vector3(20, 0, 0))
+			_bx(arm(root, -1.0), Vector3(0.1, 0.012, 0.012), "terracota", Vector3(-0.02, 0.6 - SHOULDER_Y, 0.15), Vector3(20, 0, 0))
 		"rolo":
-			root.add_child(LowPoly.prism(8, 0.035, 0.035, 0.3, "linho", Vector3(-0.3, 0.42, 0.1), Vector3(0, 0, 0)))
-			root.add_child(LowPoly.prism(8, 0.045, 0.045, 0.03, "marrom_escuro", Vector3(-0.3, 0.42, 0.1)))
-			root.add_child(LowPoly.prism(8, 0.045, 0.045, 0.03, "marrom_escuro", Vector3(-0.3, 0.69, 0.1)))
+			arm(root, -1.0).add_child(LowPoly.prism(8, 0.035, 0.035, 0.3, "linho", Vector3(-0.02, 0.42 - SHOULDER_Y, 0.1)))
+			arm(root, -1.0).add_child(LowPoly.prism(8, 0.045, 0.045, 0.03, "marrom_escuro", Vector3(-0.02, 0.42 - SHOULDER_Y, 0.1)))
+			arm(root, -1.0).add_child(LowPoly.prism(8, 0.045, 0.045, 0.03, "marrom_escuro", Vector3(-0.02, 0.69 - SHOULDER_Y, 0.1)))
 		"cesto":
 			_fr(root, Vector2(0.26, 0.26), Vector2(0.38, 0.38), 0.24, "dourado_trigo", Vector3(0, 0.46, 0.32))
 			_fr(root, Vector2(0.325, 0.325), Vector2(0.345, 0.345), 0.03, "ocre", Vector3(0, 0.55, 0.32))
