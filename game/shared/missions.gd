@@ -8,7 +8,20 @@ extends RefCounted
 const DEFAULT := "daniel"
 const CAMPAIGNS := {
 	"daniel": [
+		{"id": "decretos", "title": "Os três decretos", "kind": "place",
+			"pairs": {"DecretoCiro": "LugarTemplo", "DecretoDario": "LugarConfirma", "DecretoArtaxerxes": "LugarCidade"},
+			"labels": {"DecretoCiro": "Decreto de Ciro (c. 538 a.C.)", "DecretoDario": "Decreto de Dario I (c. 520 a.C.)",
+				"DecretoArtaxerxes": "Decreto de Artaxerxes (457 a.C.)",
+				"LugarTemplo": "Autoriza reconstruir o templo", "LugarConfirma": "Confirma e conclui o templo",
+				"LugarCidade": "Restaura a cidade: o ponto de partida"},
+			"facts": {
+				"DecretoCiro": "Ciro autoriza o regresso dos cativos e a reconstrução do templo (Esdras 1). Ainda não fala da cidade.",
+				"DecretoDario": "Dario I confirma e financia o decreto de Ciro, e o templo é concluído (Esdras 6).",
+				"DecretoArtaxerxes": "No sétimo ano de Artaxerxes, Esdras recebe autoridade para restaurar Jerusalém (Esdras 7). É a ordem de Daniel 9:25: 457 a.C."},
+			"hint_find": "Procure os três decretos dos reis persas", "hint_carry": "Leve cada decreto ao que ele fez",
+			"done_text": "Três decretos, uma só ordem (Esdras 6:14). O ponto de partida é 457 a.C. Agora, a linha do tempo."},
 		{"id": "linha_do_tempo", "title": "A linha do tempo", "kind": "place",
+			"hint_find": "Procure as tabuletas com os anos", "hint_carry": "Leve cada ano ao pedestal do acontecimento certo",
 			"pairs": {"Marco457": "Vaga457", "Marco27": "Vaga27", "Marco31": "Vaga31", "Marco34": "Vaga34", "Marco1844": "Vaga1844"},
 			"labels": {"Marco457": "457 a.C.", "Marco27": "27 d.C.", "Marco31": "31 d.C.", "Marco34": "34 d.C.", "Marco1844": "1844",
 				"Vaga457": "O decreto de Artaxerxes", "Vaga27": "O batismo de Jesus", "Vaga31": "A cruz",

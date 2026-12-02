@@ -142,3 +142,22 @@ static func reset(level: Node3D, campaign: String) -> void:
 			if tablet != null:
 				tablet.visible = true
 				tablet.add_to_group("collectable")
+
+
+## Só a missão ativa fica no pátio: itens e pedestais das outras somem, e os da próxima aparecem quando ela começa.
+static func show_mission(level: Node3D, campaign: String, active_id: String) -> void:
+	for def in Missions.list(campaign):
+		if def.kind != "place":
+			continue
+		var on: bool = def.id == active_id
+		for item in def.pairs:
+			for id in [item, def.pairs[item]]:
+				var node := level.get_node_or_null(NodePath(str(id))) as Node3D
+				if node == null:
+					continue
+				var group := "collectable" if id == item else "delivery_zone"
+				node.visible = on
+				if on:
+					node.add_to_group(group)
+				else:
+					node.remove_from_group(group)

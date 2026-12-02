@@ -68,3 +68,22 @@ func test_campanhas_sabem_o_que_e_seu() -> String:
 	if not Missions.owns("jose", "Trigo01") or not Missions.owns("jose", "Celeiro") or not Missions.owns("jose", "Basket") or Missions.owns("jose", "Marco27"):
 		return "campanha de José com itens errados"
 	return "" if Missions.campaign_of("linha_do_tempo") == "daniel" and Missions.list("nada").is_empty() else "campanha da missão errada"
+
+
+func test_missoes_de_associar_existem_no_nivel_e_tem_rotulo() -> String:
+	var level := (load("res://shared/level.tscn") as PackedScene).instantiate()
+	var problem := ""
+	for campaign in Missions.CAMPAIGNS:
+		for def in Missions.list(campaign):
+			if def.kind != "place":
+				continue
+			for item in def.pairs:
+				for id in [item, def.pairs[item]]:
+					if not level.has_node(NodePath(str(id))):
+						problem = "%s: '%s' não existe no nível" % [def.id, id]
+					elif not def.labels.has(id):
+						problem = "%s: '%s' sem rótulo" % [def.id, id]
+				if not def.get("facts", {}).has(item):
+					problem = "%s: '%s' sem texto" % [def.id, item]
+	level.free()
+	return problem
