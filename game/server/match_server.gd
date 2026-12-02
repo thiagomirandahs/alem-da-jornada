@@ -11,6 +11,8 @@ var _inputs: Dictionary = {} # peer -> {"move": Vector2, "yaw": float}, só o ú
 var _objects: Dictionary = {} # id -> posição dos itens coletáveis do nível
 var _taken: Dictionary = {} # id -> peer que coletou
 var _zones: Dictionary = {} # id -> posição das zonas de entrega
+var _tellers: Dictionary = {} # id -> posição dos narradores
+var _unlocked: Dictionary = {} # item -> peer que ouviu o narrador (ADR-0012)
 var _delivered: Dictionary = {} # id -> peer que entregou
 var _missions: Array = [] # missões da campanha escolhida (--campaign=)
 var _needed: Array = [] # por missão (ordem de _missions): ids exigidos
@@ -45,6 +47,7 @@ func _ready() -> void:
 	_session.input_received.connect(_on_input)
 	_session.collect_requested.connect(_on_collect_requested)
 	_session.deliver_requested.connect(_on_deliver_requested)
+	_session.talk_requested.connect(_on_talk_requested)
 	var campaign := CmdArgs.value(args, "campaign", Missions.DEFAULT)
 	_missions = Missions.list(campaign)
 	if _missions.is_empty():
@@ -54,6 +57,9 @@ func _ready() -> void:
 	for node in get_tree().get_nodes_in_group("collectable"):
 		if Missions.owns(campaign, str(node.name)): # itens de outra campanha não existem nesta partida
 			_objects[str(node.name)] = (node as Node3D).global_position
+	for node in get_tree().get_nodes_in_group("teller"):
+		if Missions.owns(campaign, str(node.name)):
+			_tellers[str(node.name)] = (node as Node3D).global_position
 	for node in get_tree().get_nodes_in_group("delivery_zone"):
 		if Missions.owns(campaign, str(node.name)):
 			_zones[str(node.name)] = (node as Node3D).global_position
@@ -119,6 +125,8 @@ func _on_peer_connected(peer: int) -> void:
 	_bodies[peer] = body
 	for id in _taken: # quem entra depois também precisa saber o que já foi coletado
 		_session.push_collected.rpc_id(peer, id, _taken[id])
+	for item in _unlocked:
+		_session.push_unlocked.rpc_id(peer, item, _unlocked[item])
 	for i in _missions.size():
 		_session.push_mission.rpc_id(peer, _missions[i].id, Mission.progress(_needed[i], _completions(i)), _needed[i].size(), _mission_done[i])
 	print("jogador %d entrou (%d/%d)" % [peer, _bodies.size(), Session.MAX_PLAYERS])
@@ -153,6 +161,8 @@ func _on_collect_requested(peer: int, id: String) -> void:
 		return
 	_last_collect[peer] = now
 	var reason := Interaction.check((_bodies[peer] as CharacterBody3D).position, _objects, _taken, id)
+	if reason.is_empty() and Missions.is_locked(_missions, id, _unlocked):
+		reason = "trancado" # ninguém ouviu o narrador deste item ainda
 	if reason.is_empty():
 		_taken[id] = peer
 		_session.push_collected.rpc(id, peer)
@@ -243,6 +253,7 @@ func _schedule_reset() -> void:
 	await get_tree().create_timer(_reset_after).timeout
 	_taken.clear()
 	_delivered.clear()
+	_unlocked.clear()
 	_mission_done.fill(false)
 	for peer in _bodies:
 		(_bodies[peer] as CharacterBody3D).position = SPAWN_AT
@@ -251,3 +262,25 @@ func _schedule_reset() -> void:
 	for i in _missions.size():
 		_session.push_mission.rpc(_missions[i].id, 0, _needed[i].size(), false)
 	print("partida reiniciada")
+
+
+## Falar com um narrador libera o item dele para a partida inteira (ADR-0012).
+func _on_talk_requested(peer: int, teller: String) -> void:
+	if not _bodies.has(peer):
+		return
+	var now := Time.get_ticks_msec()
+	if now - int(_last_collect.get(peer, -COLLECT_COOLDOWN_MSEC)) < COLLECT_COOLDOWN_MSEC:
+		_session.push_denied.rpc_id(peer, teller, "rapido")
+		return
+	_last_collect[peer] = now
+	var item := Missions.item_of_teller(_missions, teller)
+	if not _tellers.has(teller) or item.is_empty():
+		_session.push_denied.rpc_id(peer, teller, Interaction.NOT_FOUND)
+	elif (_bodies[peer] as CharacterBody3D).position.distance_to(_tellers[teller]) > Interaction.REACH:
+		_session.push_denied.rpc_id(peer, teller, Interaction.TOO_FAR)
+	elif _unlocked.has(item):
+		_session.push_unlocked.rpc_id(peer, item, _unlocked[item]) # já ouvido: só repete a fala para quem pediu
+	else:
+		_unlocked[item] = peer
+		_session.push_unlocked.rpc(item, peer)
+		print("jogador %d ouviu %s: %s liberado" % [peer, teller, item])

@@ -66,12 +66,13 @@ static func _place(parent: Node3D, node: Node3D, pos: Vector3, yaw: float = 0.0,
 ## Mostra só os itens e lugares da campanha em jogo, com modelos e rótulos; os das outras somem.
 static func show_campaign(level: Node3D, campaign: String) -> void:
 	for node in level.get_children():
-		if not (node.is_in_group("collectable") or node.is_in_group("delivery_zone")):
+		if not (node.is_in_group("collectable") or node.is_in_group("delivery_zone") or node.is_in_group("teller")):
 			continue
 		if not Missions.owns(campaign, str(node.name)):
 			(node as Node3D).visible = false
 			node.remove_from_group("collectable")
 			node.remove_from_group("delivery_zone")
+			node.remove_from_group("teller")
 	for def in Missions.list(campaign):
 		if def.kind != "place":
 			continue
@@ -155,6 +156,14 @@ static func show_mission(level: Node3D, campaign: String, active_id: String) -> 
 		if def.kind != "place":
 			continue
 		var on: bool = def.id == active_id
+		for teller in def.get("tellers", {}).values():
+			var who := level.get_node_or_null(NodePath(str(teller))) as Node3D
+			if who != null:
+				who.visible = on
+				if on:
+					who.add_to_group("teller")
+				else:
+					who.remove_from_group("teller")
 		for item in def.pairs:
 			for id in [item, def.pairs[item]]:
 				var node := level.get_node_or_null(NodePath(str(id))) as Node3D
@@ -166,3 +175,17 @@ static func show_mission(level: Node3D, campaign: String, active_id: String) -> 
 					node.add_to_group(group)
 				else:
 					node.remove_from_group(group)
+
+
+## Narradores do modo arcade (ADR-0012): figuras do kit paradas no pátio, com o nome por cima.
+static func tellers(level: Node3D, campaign: String) -> void:
+	var looks := [Roles.escriba(), Roles.oficial(), Roles.sabio()]
+	var i := 0
+	for def in Missions.list(campaign):
+		for item in def.get("tellers", {}):
+			var node := level.get_node_or_null(NodePath(str(def.tellers[item]))) as Node3D
+			if node == null or node.get_child_count() > 0:
+				continue
+			node.add_child(Figures.build(looks[i % looks.size()]))
+			node.add_child(_label(def.teller_names.get(def.tellers[item], ""), Vector3(0, 2.1, 0), "amarelo_lenco", 0.005))
+			i += 1
