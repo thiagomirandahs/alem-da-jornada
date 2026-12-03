@@ -104,7 +104,10 @@ static func _marker(level: Node3D, item: String, item_text: String, place: Strin
 
 
 static func _label(text: String, pos: Vector3, color: String, size: float = 0.006) -> Label3D:
-	var label := ArtLabel.make(text, pos, size, color)
+	var label := ArtLabel.make(text, pos, size * 0.088, color)
+	label.fixed_size = true # mesmo tamanho na tela de perto e de longe: de perto não cobre o personagem
+	label.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM # o texto cresce para cima e não entra no chão
+	label.visibility_range_end = 25.0 # de muito longe os rótulos se amontoariam
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED # sempre de frente para quem olha
 	label.no_depth_test = false # no jogo o rótulo não atravessa parede
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD

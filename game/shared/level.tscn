@@ -381,4 +381,4 @@ position = Vector3(-14, 0, -4)
 position = Vector3(14, 0, -4)
 
 [node name="NarradorArtaxerxes" type="Node3D" parent="." groups=["teller"]]
-position = Vector3(3, 0, -7)
+position = Vector3(9, 0, 1)
