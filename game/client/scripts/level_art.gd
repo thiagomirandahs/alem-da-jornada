@@ -13,6 +13,7 @@ static func dress(level: Node3D) -> void:
 	_ground(level)
 	_items(level)
 	_city(level)
+	_places(level)
 
 
 ## Céu e sol do Stage no lugar dos do protótipo: a luz do jogo é a mesma das pranchas.
@@ -28,7 +29,7 @@ static func _ground(level: Node3D) -> void:
 		if level.has_node(spec[0]):
 			(level.get_node(spec[0]) as CSGBox3D).material = LowPoly.material(spec[1])
 	level.add_child(LowPoly.box(Vector3(300, 0.4, 300), "bege", Vector3(0, -0.25, 0))) # areia além dos muros
-	level.add_child(LowPoly.frustum(Vector2(3.6, 24), Vector2(3.5, 23.9), 0.03, "creme", Vector3(0, 0, -8))) # via até o portão
+	level.add_child(LowPoly.frustum(Vector2(3.6, 40), Vector2(3.5, 39.9), 0.03, "creme", Vector3(0, 0, -10))) # via até o portão
 
 
 static func _items(level: Node3D) -> void:
@@ -41,19 +42,49 @@ static func _items(level: Node3D) -> void:
 				node.add_child(model)
 
 
-## Portão, muralhas, torres, zigurate, jardim e palmeiras, todos fora da área jogável (40 x 40 m).
+## Portão, muralhas, torres, zigurate, jardim e palmeiras, todos fora da área jogável (60 x 60 m).
 static func _city(level: Node3D) -> void:
-	_place(level, Architecture.babylon_gate(7.0), Vector3(0, 0, -25), 0.0, 1.3)
+	_place(level, Architecture.babylon_gate(7.0), Vector3(0, 0, -35), 0.0, 1.3)
 	for side in [-1.0, 1.0]:
-		_place(level, Architecture.city_wall(17.0, 3.6), Vector3(side * 13.0, 0, -25))
-		_place(level, Architecture.city_wall(50.0, 3.6), Vector3(side * 24.0, 0, 0), 90.0 * side)
-		_place(level, Architecture.babylon_tower(5.6, 2.6), Vector3(side * 23.0, 0, -25))
-		_place(level, Architecture.babylon_tower(5.6, 2.6), Vector3(side * 24.0, 0, 25))
-		_place(level, Nature.palm(4.2), Vector3(side * 17.0, 0, -17.0))
-		_place(level, Nature.palm(3.8), Vector3(side * 18.0, 0, 17.5))
-	_place(level, Architecture.city_wall(46.0, 3.6), Vector3(0, 0, 25), 180.0)
-	_place(level, Architecture.ziggurat(3), Vector3(17, 0, -46), 0.0, 1.5)
-	_place(level, Architecture.garden_terrace(3), Vector3(-18, 0, -42), 0.0, 1.4)
+		_place(level, Architecture.city_wall(24.0, 3.6), Vector3(side * 16.5, 0, -35))
+		_place(level, Architecture.city_wall(70.0, 3.6), Vector3(side * 34.0, 0, 0), 90.0 * side)
+		_place(level, Architecture.babylon_tower(5.6, 2.6), Vector3(side * 32.0, 0, -35))
+		_place(level, Architecture.babylon_tower(5.6, 2.6), Vector3(side * 34.0, 0, 35))
+		_place(level, Nature.palm(4.2), Vector3(side * 27.0, 0, -25.0))
+	_place(level, Architecture.city_wall(66.0, 3.6), Vector3(0, 0, 35), 180.0)
+	_place(level, Architecture.ziggurat(3), Vector3(22, 0, -56), 0.0, 1.5)
+	_place(level, Architecture.garden_terrace(3), Vector3(-24, 0, -52), 0.0, 1.4)
+
+
+## Os três lugares do modo arcade, cada um com nome e cenário. As construções têm colisão no nível (Casa*).
+static func _places(level: Node3D) -> void:
+	# Arquivo real (oeste): casa, rolos, tabuletas e vasos do templo
+	_place(level, Architecture.babylon_house(4.0, 3.6, 2.8), Vector3(-26, 0, 1), 90.0)
+	for i in 4:
+		_place(level, Architecture.scroll(), Vector3(-23.6, 0, -0.5 + i * 0.8), 90.0, 1.6)
+		_place(level, Architecture.jar(0.6), Vector3(-27.5 + i * 0.7, 0, 15.8))
+	_place(level, Architecture.clay_tablet(), Vector3(-22.8, 0, 3.6), 100.0, 2.2)
+	_sign(level, "Arquivo real", Vector3(-23, 0, 9))
+	# Salão da corte (leste): casa, estandartes e um estrado
+	_place(level, Architecture.babylon_house(4.0, 3.6, 2.8), Vector3(26, 0, 1), -90.0)
+	level.add_child(LowPoly.frustum(Vector2(7, 7), Vector2(6.6, 6.6), 0.12, "azul_petroleo", Vector3(23, 0, 11)))
+	for i in 3:
+		_place(level, Architecture.banner_pole(3.4, "azul_lapis"), Vector3(27.5, 0, 7.0 + i * 4.0))
+	_sign(level, "Salão da corte", Vector3(23, 0, 9))
+	# Estrada para Jerusalém (sul): caminho, palmeiras e pedras
+	level.add_child(LowPoly.frustum(Vector2(30, 4.0), Vector2(29.8, 3.9), 0.04, "adobe", Vector3(0, 0, 23)))
+	for i in 5:
+		_place(level, Nature.palm(3.4 + 0.3 * (i % 3)), Vector3(-17.0 + i * 8.5, 0, 27.8))
+		_place(level, Nature.rock(0.5), Vector3(-13.0 + i * 7.0, 0, 20.2), i * 50.0)
+	_sign(level, "Estrada para Jerusalém", Vector3(-3, 0, 22))
+
+
+## Placa com o nome do lugar: poste e rótulo visível de mais longe que os outros.
+static func _sign(level: Node3D, text: String, pos: Vector3) -> void:
+	level.add_child(LowPoly.prism(6, 0.07, 0.06, 2.4, "marrom_escuro", pos))
+	var label := _label(text, pos + Vector3(0, 2.6, 0), "creme", 0.006)
+	label.visibility_range_end = 45.0
+	level.add_child(label)
 
 
 static func _place(parent: Node3D, node: Node3D, pos: Vector3, yaw: float = 0.0, scale: float = 1.0) -> void:

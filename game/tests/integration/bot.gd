@@ -6,7 +6,7 @@ extends SceneTree
 ##   w0 e w1: colhem metade dos feixes de trigo cada um até a missão concluir as duas missões (colher e entregar); late entra depois e vê tudo concluído.
 ## Uso: godot --headless --path game -s res://tests/integration/bot.gd -- --role=a --port=17777
 
-const TIMEOUT_SEC := 90.0
+const TIMEOUT_SEC := 180.0
 const ACCEPTED := "aceito"
 
 var _session: Session

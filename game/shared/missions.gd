@@ -22,9 +22,9 @@ const CAMPAIGNS := {
 			"tellers": {"DecretoCiro": "NarradorCiro", "DecretoDario": "NarradorDario", "DecretoArtaxerxes": "NarradorArtaxerxes"},
 			"teller_names": {"NarradorCiro": "Escriba do arquivo", "NarradorDario": "Oficial da corte", "NarradorArtaxerxes": "Esdras, o escriba"},
 			"speech": {
-				"DecretoCiro": "Ciro, rei da Pérsia, libertou os cativos e mandou reconstruir o templo em Jerusalém (Esdras 1). O decreto dele está no canto do pátio, à esquerda de quem entra.",
-				"DecretoDario": "Dario confirmou o decreto de Ciro e pagou a obra: o templo ficou pronto (Esdras 6). O decreto dele está no canto do pátio, à direita de quem entra.",
-				"DecretoArtaxerxes": "No sétimo ano de Artaxerxes recebi ordem para restaurar Jerusalém, com juízes e leis (Esdras 7). Este é o ponto de partida. O decreto está no fundo do pátio, longe do portão."},
+				"DecretoCiro": "Ciro, rei da Pérsia, libertou os cativos e mandou reconstruir o templo em Jerusalém (Esdras 1). O decreto dele ficou no Arquivo real, à esquerda de quem olha o portão, mais ao fundo.",
+				"DecretoDario": "Dario confirmou o decreto de Ciro e pagou a obra: o templo ficou pronto (Esdras 6). O decreto dele está no Salão da corte, à direita de quem olha o portão, mais ao fundo.",
+				"DecretoArtaxerxes": "No sétimo ano de Artaxerxes recebi ordem para restaurar Jerusalém, com juízes e leis (Esdras 7). Este é o ponto de partida. Deixei o decreto na Estrada para Jerusalém, no fim do pátio, longe do portão."},
 			"hint_find": "Fale com os narradores para achar os decretos", "hint_carry": "Leve cada decreto ao que ele fez",
 			"done_text": "Três decretos, uma só ordem (Esdras 6:14). O ponto de partida é 457 a.C. Agora, a linha do tempo."},
 		{"id": "linha_do_tempo", "title": "A linha do tempo", "kind": "place",
