@@ -8,6 +8,25 @@ extends RefCounted
 const DEFAULT := "daniel"
 const CAMPAIGNS := {
 	"daniel": [
+		# capítulo 2 do roteiro: os impérios de Daniel 8, como símbolos (sem cena de luta); textos do estudo indicado pelo autor
+		{"id": "imperios", "title": "Os impérios", "kind": "place",
+			"pairs": {"SimboloCarneiro": "ImperioMedoPersa", "SimboloBode": "ImperioGrecia", "SimboloChifre": "ImperioAlexandre", "SimboloQuatro": "ImperioGenerais"},
+			"labels": {"SimboloCarneiro": "O carneiro", "SimboloBode": "O bode", "SimboloChifre": "O chifre notável", "SimboloQuatro": "Os quatro chifres",
+				"ImperioMedoPersa": "Medo-Pérsia", "ImperioGrecia": "Grécia", "ImperioAlexandre": "Alexandre, o primeiro rei", "ImperioGenerais": "Os quatro generais"},
+			"facts": {
+				"SimboloCarneiro": "O carneiro de dois chifres são os reis da Média e da Pérsia (Daniel 8:20).",
+				"SimboloBode": "O bode é o reino da Grécia (Daniel 8:21).",
+				"SimboloChifre": "O chifre notável é o primeiro rei, Alexandre (Daniel 8:21).",
+				"SimboloQuatro": "Quebrado o chifre, o reino se dividiu em quatro (Daniel 8:22): Cassandro, Lisímaco, Ptolomeu e Seleuco."},
+			"tellers": {"SimboloCarneiro": "NarradorCarneiro", "SimboloBode": "NarradorBode", "SimboloChifre": "NarradorChifre", "SimboloQuatro": "NarradorQuatro"},
+			"teller_names": {"NarradorCarneiro": "Intérprete do carneiro", "NarradorBode": "Intérprete do bode", "NarradorChifre": "Intérprete do chifre", "NarradorQuatro": "Intérprete dos quatro"},
+			"speech": {
+				"SimboloCarneiro": "Na visão, um carneiro tinha dois chifres, e o que subiu depois ficou mais alto: a Média e a Pérsia, com a Pérsia à frente (Daniel 8:3 e 8:20). A tabuleta está ao fundo, à esquerda, perto do portão.",
+				"SimboloBode": "Um bode veio do ocidente tão depressa que nem tocava no chão: é a Grécia (Daniel 8:5 e 8:21). A tabuleta está ao fundo, à direita, perto do portão.",
+				"SimboloChifre": "O bode tinha um chifre notável: o primeiro rei, Alexandre. No auge, o chifre se quebrou (Daniel 8:8). A tabuleta está atrás de quem olha o portão, à esquerda.",
+				"SimboloQuatro": "No lugar do chifre quebrado nasceram quatro: o império se dividiu entre quatro generais (Daniel 8:22). A tabuleta está atrás, à direita."},
+			"hint_find": "Fale com os intérpretes para achar os símbolos", "hint_carry": "Leve cada símbolo ao que ele representa",
+			"done_text": "Medo-Pérsia, Grécia e a divisão em quatro: os impérios da visão. Agora, os três decretos."},
 		{"id": "decretos", "title": "Os três decretos", "kind": "place",
 			"pairs": {"DecretoCiro": "LugarTemplo", "DecretoDario": "LugarConfirma", "DecretoArtaxerxes": "LugarCidade"},
 			"labels": {"DecretoCiro": "Decreto de Ciro (c. 538 a.C.)", "DecretoDario": "Decreto de Dario I (c. 520 a.C.)",

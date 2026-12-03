@@ -90,8 +90,9 @@ SERVER5=$SERVER
 godot_script res://tests/integration/bot.gd -- --role=tl --port="$((PORT + 4))" >"$LOGS/tl.log" 2>&1; RT=$?
 kill -0 "$SERVER5" 2>/dev/null; ALIVE5=$?
 [ "$RT" -eq 0 ] || fail "linha do tempo (código $RT)"
-[ "$(grep -c "liberado" "$LOGS/server5.log")" -eq 8 ] || fail "esperadas 8 liberações por narrador (3 decretos e 5 marcos)"
+[ "$(grep -c "liberado" "$LOGS/server5.log")" -eq 12 ] || fail "esperadas 12 liberações por narrador (4 símbolos, 3 decretos, 5 marcos)"
 [ "$(grep -c "trancado" "$LOGS/server5.log")" -eq 1 ] || fail "o item trancado não foi recusado"
+[ "$(grep -c "missão imperios concluída" "$LOGS/server5.log")" -eq 1 ] || fail "os impérios não foram concluídos uma vez"
 [ "$(grep -c "missão decretos concluída" "$LOGS/server5.log")" -eq 1 ] || fail "os decretos não foram concluídos uma vez"
 [ "$(grep -c "missão linha_do_tempo concluída" "$LOGS/server5.log")" -eq 1 ] || fail "a linha do tempo não foi concluída uma vez"
 [ "$(grep -c "lugar_errado" "$LOGS/server5.log")" -eq 1 ] || fail "o lugar errado não foi recusado"

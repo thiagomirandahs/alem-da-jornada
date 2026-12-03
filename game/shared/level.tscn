@@ -409,3 +409,71 @@ position = Vector3(14, 0, 25)
 
 [node name="Narrador1844" type="Node3D" parent="." groups=["teller"]]
 position = Vector3(24, 0, -14)
+
+[node name="SimboloCarneiro" type="Node3D" parent="." groups=["collectable"]]
+position = Vector3(-22, 0.25, -18)
+
+[node name="Mesh" type="MeshInstance3D" parent="SimboloCarneiro"]
+mesh = SubResource("BoxMesh_sack")
+material_override = SubResource("StandardMaterial3D_sack")
+
+[node name="SimboloBode" type="Node3D" parent="." groups=["collectable"]]
+position = Vector3(22, 0.25, -18)
+
+[node name="Mesh" type="MeshInstance3D" parent="SimboloBode"]
+mesh = SubResource("BoxMesh_sack")
+material_override = SubResource("StandardMaterial3D_sack")
+
+[node name="SimboloChifre" type="Node3D" parent="." groups=["collectable"]]
+position = Vector3(-20, 0.25, 22)
+
+[node name="Mesh" type="MeshInstance3D" parent="SimboloChifre"]
+mesh = SubResource("BoxMesh_sack")
+material_override = SubResource("StandardMaterial3D_sack")
+
+[node name="SimboloQuatro" type="Node3D" parent="." groups=["collectable"]]
+position = Vector3(20, 0.25, 22)
+
+[node name="Mesh" type="MeshInstance3D" parent="SimboloQuatro"]
+mesh = SubResource("BoxMesh_sack")
+material_override = SubResource("StandardMaterial3D_sack")
+
+[node name="ImperioMedoPersa" type="Node3D" parent="." groups=["delivery_zone"]]
+position = Vector3(-10.5, 0.5, -13)
+
+[node name="Mesh" type="MeshInstance3D" parent="ImperioMedoPersa"]
+mesh = SubResource("BoxMesh_sack")
+material_override = SubResource("StandardMaterial3D_sack")
+
+[node name="ImperioGrecia" type="Node3D" parent="." groups=["delivery_zone"]]
+position = Vector3(-3.5, 0.5, -13)
+
+[node name="Mesh" type="MeshInstance3D" parent="ImperioGrecia"]
+mesh = SubResource("BoxMesh_sack")
+material_override = SubResource("StandardMaterial3D_sack")
+
+[node name="ImperioAlexandre" type="Node3D" parent="." groups=["delivery_zone"]]
+position = Vector3(3.5, 0.5, -13)
+
+[node name="Mesh" type="MeshInstance3D" parent="ImperioAlexandre"]
+mesh = SubResource("BoxMesh_sack")
+material_override = SubResource("StandardMaterial3D_sack")
+
+[node name="ImperioGenerais" type="Node3D" parent="." groups=["delivery_zone"]]
+position = Vector3(10.5, 0.5, -13)
+
+[node name="Mesh" type="MeshInstance3D" parent="ImperioGenerais"]
+mesh = SubResource("BoxMesh_sack")
+material_override = SubResource("StandardMaterial3D_sack")
+
+[node name="NarradorCarneiro" type="Node3D" parent="." groups=["teller"]]
+position = Vector3(-14, 0, -4)
+
+[node name="NarradorBode" type="Node3D" parent="." groups=["teller"]]
+position = Vector3(14, 0, -4)
+
+[node name="NarradorChifre" type="Node3D" parent="." groups=["teller"]]
+position = Vector3(-9, 0, 18)
+
+[node name="NarradorQuatro" type="Node3D" parent="." groups=["teller"]]
+position = Vector3(10, 0, 18)
