@@ -93,7 +93,9 @@ Na primeira versão, as funções administrativas usam o console do Nakama, que 
 
 ## 2.3 Primeira versão jogável
 
-A primeira versão terá como referência a campanha de José no Egito.
+> **Mudança de foco (2026-12-01, decisão do autor):** a primeira versão passa a ter como referência a **profecia das 2.300 tardes e manhãs** (Daniel 8 e 9), em modo arcade. O roteiro está em [design/profecia-2300.md](design/profecia-2300.md) e o formato de jogo em [design/modo-arcade.md](design/modo-arcade.md). A campanha de José abaixo fica guardada: as três primeiras missões continuam no código (`--campaign=jose`).
+
+### Campanha de José (adiada)
 
 Missões previstas:
 

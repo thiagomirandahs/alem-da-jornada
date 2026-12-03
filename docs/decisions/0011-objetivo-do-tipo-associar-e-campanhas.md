@@ -1,6 +1,6 @@
 # ADR-0011: Objetivo do tipo "associar" e campanhas como dados
 
-- **Status:** Proposto (aguarda aprovação de uma pessoa)
+- **Status:** Aceito em 2026-12-02 pelo autor do projeto (já implementado e mesclado)
 - **Data:** 2026-12-01
 
 ## Contexto

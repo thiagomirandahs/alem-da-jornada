@@ -6,7 +6,7 @@ O plano completo está em [docs/PLANO_MESTRE.md](docs/PLANO_MESTRE.md).
 
 ## Status
 
-**Fase 1 — Protótipo 3D, com a fundação de rede.** Personagem com movimento e câmera em terceira pessoa no PC, e um servidor autoritativo (headless) com vários clientes e uma interação validada pelo servidor (cesto de grãos). No Android, há APK de debug com tela de conexão e controles de toque, testado em um aparelho ([relatório](docs/testing/relatorio-android.md)). Cenário do Egito e predição de movimento no cliente ainda não existem.
+**Protótipo jogável.** Servidor autoritativo para até 8 jogadores na rede local, cliente no PC e no Android (APK de debug). A campanha padrão é a de Daniel, a profecia das 2.300 tardes e manhãs, em modo arcade: os três decretos persas e a linha do tempo (2 de 7 capítulos do [roteiro](docs/design/profecia-2300.md)). Sem contas, sem progresso salvo e sem segurança para sair da rede local. Detalhes em [docs/planejamento/ESTADO.md](docs/planejamento/ESTADO.md).
 
 ## Requisitos do ambiente
 
