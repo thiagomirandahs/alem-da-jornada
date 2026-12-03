@@ -394,3 +394,18 @@ visible = false
 position = Vector3(26, 1.5, 1)
 size = Vector3(4, 3, 3.6)
 use_collision = true
+
+[node name="Narrador457" type="Node3D" parent="." groups=["teller"]]
+position = Vector3(-25, 0, -12)
+
+[node name="Narrador27" type="Node3D" parent="." groups=["teller"]]
+position = Vector3(-24, 0, 25)
+
+[node name="Narrador31" type="Node3D" parent="." groups=["teller"]]
+position = Vector3(-22, 0, -24)
+
+[node name="Narrador34" type="Node3D" parent="." groups=["teller"]]
+position = Vector3(14, 0, 25)
+
+[node name="Narrador1844" type="Node3D" parent="." groups=["teller"]]
+position = Vector3(24, 0, -14)
