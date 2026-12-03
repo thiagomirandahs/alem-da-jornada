@@ -26,6 +26,7 @@ var _all_done := false
 var _progress: Dictionary = {} # id da missão -> [feitos, meta, concluída]
 var _active := "" # missão ativa: a primeira não concluída
 var _taken: Dictionary = {} # itens que alguém já pegou (para não reaparecerem ao trocar de missão)
+var _holding: Dictionary = {} # peer -> quantos itens carrega (para mostrar um na mão)
 var _hint_wait := 0.0
 var _hud: Hud
 
@@ -87,11 +88,16 @@ func _process(delta: float) -> void:
 		if moving:
 			figure.rotation.y = lerp_angle(figure.rotation.y, atan2(step.x, step.z), 1.0 - exp(-12.0 * delta))
 			_walk[peer] = float(_walk.get(peer, 0.0)) + delta * 11.0
-		# passo: sobe e desce e inclina um pouco; parado, volta ao lugar
-		var phase: float = _walk.get(peer, 0.0)
-		var amount := 1.0 if moving else 0.0
-		figure.position.y = lerpf(figure.position.y, absf(sin(phase)) * 0.07 * amount, 1.0 - exp(-14.0 * delta))
-		figure.rotation.z = lerpf(figure.rotation.z, sin(phase) * 0.06 * amount, 1.0 - exp(-14.0 * delta))
+		# passo: pernas e braços alternam no quadril e no ombro; parado, respira (o corpo sobe e desce devagar)
+		var swing := sin(float(_walk.get(peer, 0.0))) * (1.0 if moving else 0.0)
+		var blend := 1.0 - exp(-14.0 * delta)
+		var legs: float = figure.get_meta("leg_swing", 0.5)
+		var idle := 0.0 if moving else sin(Time.get_ticks_msec() / 520.0 + peer)
+		for joint in [["LegL", legs], ["LegR", -legs], ["ArmL", -0.75], ["ArmR", 0.75]]:
+			var part := figure.get_node(joint[0]) as Node3D
+			var sway := idle * 0.05 if (joint[0] as String).begins_with("Arm") else 0.0
+			part.rotation.x = lerpf(part.rotation.x, swing * joint[1] + sway, blend)
+		figure.position.y = lerpf(figure.position.y, absf(swing) * 0.03 + idle * 0.012, blend)
 	_hint_wait -= delta
 	if _hint_wait <= 0.0 and _rig != null:
 		_hint_wait = HINT_INTERVAL_SEC
@@ -163,6 +169,7 @@ func _spawn(peer: int, position_now: Vector3, is_local: bool) -> void:
 func _on_collected(id: String, by: int) -> void:
 	_taken[id] = true
 	_hide_item(id)
+	_hold(by, 1)
 	if by == multiplayer.get_unique_id():
 		_carried.append(id)
 		_hud.set_carrying(_carried.map(_title))
@@ -170,6 +177,7 @@ func _on_collected(id: String, by: int) -> void:
 
 
 func _on_delivered(id: String, by: int) -> void:
+	_hold(by, -1)
 	LevelArt.place($Level as Node3D, _campaign, id)
 	_carried.erase(id)
 	_hud.set_carrying(_carried.map(_title))
@@ -231,6 +239,8 @@ func _on_reset() -> void:
 	_all_done = false
 	_hud.set_carrying([])
 	_taken.clear()
+	for peer in _holding.keys():
+		_hold(peer, -int(_holding[peer]))
 	_progress.clear()
 	_active = "" # as missões que o servidor manda a seguir refazem a tela
 	_hud.toast("Nova partida. Vamos outra vez.")
@@ -304,3 +314,20 @@ func _quit(message: String) -> void:
 func _back_to_menu() -> void:
 	multiplayer.multiplayer_peer = null
 	get_tree().change_scene_to_file(ClientConfig.CONNECT_SCENE)
+
+
+## Mostra (ou tira) uma tabuleta na mão de quem carrega algo. Só visual.
+func _hold(peer: int, change: int) -> void:
+	_holding[peer] = maxi(0, int(_holding.get(peer, 0)) + change)
+	if not _figures.has(peer):
+		return
+	var hand := Figures.arm(_figures[peer], 1.0)
+	var held := hand.get_node_or_null("Held")
+	if _holding[peer] > 0 and held == null:
+		var tablet := Architecture.clay_tablet()
+		tablet.name = "Held"
+		tablet.scale = Vector3.ONE * 1.3
+		tablet.position = Vector3(0, -0.72, 0.16)
+		hand.add_child(tablet)
+	elif _holding[peer] == 0 and held != null:
+		held.queue_free()

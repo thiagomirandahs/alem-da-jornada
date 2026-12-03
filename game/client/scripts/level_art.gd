@@ -86,9 +86,14 @@ static func _marker(level: Node3D, item: String, item_text: String, place: Strin
 		tablet.get_node("Mesh").visible = false
 		var model := Architecture.clay_tablet()
 		model.scale = Vector3.ONE * 3.0
-		model.position.y = -tablet.position.y
+		model.position.y = 0.15 - tablet.position.y
 		tablet.add_child(model)
-		tablet.add_child(_label(item_text, Vector3(0, 1.3, 0), "marrom_escuro"))
+		# o item flutua e gira devagar: chama a atenção de longe e mostra que dá para pegar
+		model.create_tween().set_loops().tween_property(model, "rotation:y", TAU, 6.0).from(0.0)
+		var bob := model.create_tween().set_loops().set_trans(Tween.TRANS_SINE)
+		bob.tween_property(model, "position:y", model.position.y + 0.18, 1.1)
+		bob.tween_property(model, "position:y", model.position.y, 1.1)
+		tablet.add_child(_label(item_text, Vector3(0, 1.5, 0), "amarelo_lenco", 0.005))
 	var spot := level.get_node_or_null(NodePath(place)) as Node3D
 	if spot != null and spot.has_node("Mesh"):
 		spot.get_node("Mesh").visible = false
