@@ -110,3 +110,16 @@ func test_item_com_narrador_comeca_trancado_e_abre_ao_ouvir() -> String:
 				problem = "narrador '%s' sem fala ou sem nome" % teller
 	level.free()
 	return problem
+
+
+func test_tudo_o_que_se_usa_fica_dentro_da_area_jogavel() -> String:
+	var level := (load("res://shared/level.tscn") as PackedScene).instantiate()
+	var half: float = (level.get_node("Floor") as CSGBox3D).size.x / 2.0
+	var problem := ""
+	for node in level.get_children():
+		if node.is_in_group("collectable") or node.is_in_group("delivery_zone") or node.is_in_group("teller"):
+			var p: Vector3 = (node as Node3D).position
+			if absf(p.x) >= half - 1.0 or absf(p.z) >= half - 1.0:
+				problem = "'%s' fora da área jogável: %s" % [node.name, p]
+	level.free()
+	return problem

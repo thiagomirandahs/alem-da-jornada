@@ -59,7 +59,7 @@ shadow_enabled = true
 
 [node name="Floor" type="CSGBox3D" parent="."]
 position = Vector3(0, -0.5, 0)
-size = Vector3(40, 1, 40)
+size = Vector3(60, 1, 60)
 use_collision = true
 material = SubResource("StandardMaterial3D_sand")
 
@@ -240,26 +240,26 @@ material_override = SubResource("StandardMaterial3D_warehouse")
 
 [node name="ParedeN" type="CSGBox3D" parent="."]
 visible = false
-position = Vector3(0, 2, -20.5)
-size = Vector3(41, 4, 1)
+position = Vector3(0, 2, -30.5)
+size = Vector3(61, 4, 1)
 use_collision = true
 
 [node name="ParedeS" type="CSGBox3D" parent="."]
 visible = false
-position = Vector3(0, 2, 20.5)
-size = Vector3(41, 4, 1)
+position = Vector3(0, 2, 30.5)
+size = Vector3(61, 4, 1)
 use_collision = true
 
 [node name="ParedeL" type="CSGBox3D" parent="."]
 visible = false
-position = Vector3(-20.5, 2, 0)
-size = Vector3(1, 4, 41)
+position = Vector3(-30.5, 2, 0)
+size = Vector3(1, 4, 61)
 use_collision = true
 
 [node name="ParedeO" type="CSGBox3D" parent="."]
 visible = false
-position = Vector3(20.5, 2, 0)
-size = Vector3(1, 4, 41)
+position = Vector3(30.5, 2, 0)
+size = Vector3(1, 4, 61)
 use_collision = true
 
 [node name="Marco457" type="Node3D" parent="." groups=["collectable"]]
@@ -333,21 +333,21 @@ mesh = SubResource("BoxMesh_sack")
 material_override = SubResource("StandardMaterial3D_granary")
 
 [node name="DecretoCiro" type="Node3D" parent="." groups=["collectable"]]
-position = Vector3(-16, 0.25, 15)
+position = Vector3(-24, 0.25, 14)
 
 [node name="Mesh" type="MeshInstance3D" parent="DecretoCiro"]
 mesh = SubResource("BoxMesh_sack")
 material_override = SubResource("StandardMaterial3D_sack")
 
 [node name="DecretoDario" type="Node3D" parent="." groups=["collectable"]]
-position = Vector3(16, 0.25, 15)
+position = Vector3(24, 0.25, 14)
 
 [node name="Mesh" type="MeshInstance3D" parent="DecretoDario"]
 mesh = SubResource("BoxMesh_sack")
 material_override = SubResource("StandardMaterial3D_sack")
 
 [node name="DecretoArtaxerxes" type="Node3D" parent="." groups=["collectable"]]
-position = Vector3(0, 0.25, 17)
+position = Vector3(-6, 0.25, 26)
 
 [node name="Mesh" type="MeshInstance3D" parent="DecretoArtaxerxes"]
 mesh = SubResource("BoxMesh_sack")
@@ -375,10 +375,22 @@ mesh = SubResource("BoxMesh_sack")
 material_override = SubResource("StandardMaterial3D_sack")
 
 [node name="NarradorCiro" type="Node3D" parent="." groups=["teller"]]
-position = Vector3(-14, 0, -4)
+position = Vector3(-18, 0, 6)
 
 [node name="NarradorDario" type="Node3D" parent="." groups=["teller"]]
-position = Vector3(14, 0, -4)
+position = Vector3(18, 0, 6)
 
 [node name="NarradorArtaxerxes" type="Node3D" parent="." groups=["teller"]]
-position = Vector3(9, 0, 1)
+position = Vector3(3, 0, 19)
+
+[node name="CasaArquivo" type="CSGBox3D" parent="."]
+visible = false
+position = Vector3(-26, 1.5, 1)
+size = Vector3(4, 3, 3.6)
+use_collision = true
+
+[node name="CasaCorte" type="CSGBox3D" parent="."]
+visible = false
+position = Vector3(26, 1.5, 1)
+size = Vector3(4, 3, 3.6)
+use_collision = true
