@@ -95,7 +95,7 @@ func test_item_com_narrador_comeca_trancado_e_abre_ao_ouvir() -> String:
 		return "decreto deveria começar trancado"
 	if Missions.is_locked(defs, "DecretoCiro", {"DecretoCiro": 7}):
 		return "decreto ouvido deveria estar liberado"
-	if Missions.is_locked(defs, "Marco457", {}):
+	if Missions.is_locked(Missions.list("jose"), "Trigo01", {}):
 		return "item sem narrador não pode estar trancado"
 	if Missions.item_of_teller(defs, "NarradorDario") != "DecretoDario" or Missions.item_of_teller(defs, "Ninguem") != "":
 		return "narrador ligado ao item errado"
