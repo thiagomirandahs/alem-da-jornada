@@ -101,6 +101,7 @@ func _process(delta: float) -> void:
 			var sway := idle * 0.05 if (joint[0] as String).begins_with("Arm") else 0.0
 			part.rotation.x = lerpf(part.rotation.x, swing * joint[1] + sway, blend)
 		figure.position.y = lerpf(figure.position.y, absf(swing) * 0.03 + idle * 0.012, blend)
+	_update_guide()
 	_hint_wait -= delta
 	if _hint_wait <= 0.0 and _rig != null:
 		_hint_wait = HINT_INTERVAL_SEC
@@ -369,3 +370,40 @@ func _on_unlocked(item: String, _by: int) -> void:
 		node.add_to_group("collectable")
 	var teller: String = def.get("tellers", {}).get(item, "")
 	_hud.toast("%s: %s" % [def.get("teller_names", {}).get(teller, "Narrador"), def.get("speech", {}).get(item, "")])
+
+
+## Aponta o próximo alvo. Com carga, aponta a área dos pedestais sem dizer qual é o certo: isso o jogador aprende.
+func _update_guide() -> void:
+	if _rig == null or _all_done or _campaign.is_empty():
+		_hud.clear_guide()
+		return
+	var here: Vector3 = (_avatars[multiplayer.get_unique_id()] as Node3D).position
+	var label := ""
+	var target := Vector3.ZERO
+	if not _carried.is_empty():
+		var places := get_tree().get_nodes_in_group("delivery_zone")
+		if places.is_empty():
+			_hud.clear_guide()
+			return
+		for node in places:
+			target += (node as Node3D).global_position / places.size()
+		label = "Pedestais"
+	else:
+		var best := INF
+		var def := Missions.find(_active)
+		for node in get_tree().get_nodes_in_group("teller") + get_tree().get_nodes_in_group("collectable"):
+			var id := str(node.name)
+			var item := Missions.item_of_teller([def], id)
+			if not item.is_empty() and _unlocked.has(item):
+				continue # esse narrador já foi ouvido
+			var distance := here.distance_to((node as Node3D).global_position)
+			if distance < best:
+				best = distance
+				target = (node as Node3D).global_position
+				label = def.get("teller_names", {}).get(id, _title(id))
+	var to := target - here
+	var far := Vector2(to.x, to.z).length()
+	if label.is_empty() or far <= (Delivery.REACH if not _carried.is_empty() else Interaction.REACH):
+		_hud.clear_guide()
+		return
+	_hud.set_guide(GuideMath.screen_angle(to, _rig.rotation.y), "%s · %d m" % [label, roundi(far)])

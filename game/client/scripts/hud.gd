@@ -15,6 +15,9 @@ var _carry_panel: PanelContainer
 var _toast: Label
 var _toast_panel: PanelContainer
 var _toast_left := 0.0
+var _guide_panel: PanelContainer
+var _arrow: Control
+var _guide_text: Label
 
 
 func _ready() -> void:
@@ -49,6 +52,7 @@ func _ready() -> void:
 	set_carrying([])
 	set_hint("")
 	_toast_panel.visible = false
+	_make_guide()
 
 
 func _process(delta: float) -> void:
@@ -116,3 +120,32 @@ func _box(color: String, alpha: float, radius: int) -> StyleBoxFlat:
 	box.border_color = Palette.color("dourado_antigo")
 	box.set_content_margin_all(14)
 	return box
+
+
+## Seta de orientação abaixo do painel da missão: aponta para o próximo alvo, em relação à câmera.
+func _make_guide() -> void:
+	_guide_panel = _panel(Control.PRESET_TOP_LEFT, Vector2(20, 152)) # à esquerda: no centro ela cobria os pedestais
+	var box := HBoxContainer.new()
+	box.add_theme_constant_override("separation", 12)
+	_guide_panel.add_child(box)
+	var holder := Control.new()
+	holder.custom_minimum_size = Vector2(34, 34)
+	box.add_child(holder)
+	_arrow = Control.new()
+	_arrow.size = Vector2(34, 34)
+	_arrow.pivot_offset = Vector2(17, 17)
+	_arrow.draw.connect(func() -> void:
+		_arrow.draw_colored_polygon(PackedVector2Array([Vector2(17, 1), Vector2(32, 31), Vector2(17, 23), Vector2(2, 31)]), Palette.color("amarelo_lenco")))
+	holder.add_child(_arrow)
+	_guide_text = _text(box, 20, "creme")
+	_guide_panel.visible = false
+
+
+func set_guide(angle: float, text: String) -> void:
+	_guide_panel.visible = true
+	_arrow.rotation = angle
+	_guide_text.text = text
+
+
+func clear_guide() -> void:
+	_guide_panel.visible = false
