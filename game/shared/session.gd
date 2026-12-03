@@ -11,6 +11,7 @@ const MAX_ID_LENGTH := 32
 signal input_received(peer: int, move: Vector2, yaw: float)
 signal collect_requested(peer: int, id: String)
 signal deliver_requested(peer: int, zone: String)
+signal talk_requested(peer: int, teller: String)
 # Chegam aos clientes
 signal state_received(tick: int, players: Dictionary)
 signal collect_confirmed(id: String, by: int)
@@ -19,6 +20,7 @@ signal mission_updated(mission: String, collected: int, target: int, done: bool)
 signal delivery_confirmed(id: String, by: int)
 signal item_returned(id: String)
 signal match_reset()
+signal item_unlocked(item: String, by: int)
 
 
 ## Cliente -> servidor. Só direção e giro: a posição é sempre calculada pelo servidor.
@@ -79,3 +81,16 @@ func push_returned(id: String) -> void:
 @rpc("authority", "call_remote", "reliable")
 func push_reset() -> void:
 	match_reset.emit()
+
+
+## Cliente -> servidor: falar com um narrador. O servidor confere que ele existe e está ao alcance.
+@rpc("any_peer", "call_remote", "reliable")
+func request_talk(teller: Variant) -> void:
+	if multiplayer.is_server() and teller is String and (teller as String).length() <= MAX_ID_LENGTH:
+		talk_requested.emit(multiplayer.get_remote_sender_id(), teller)
+
+
+## Servidor -> clientes: o narrador foi ouvido e o item dele está liberado para todos.
+@rpc("authority", "call_remote", "reliable")
+func push_unlocked(item: String, by: int) -> void:
+	item_unlocked.emit(item, by)

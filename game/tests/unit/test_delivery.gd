@@ -87,3 +87,26 @@ func test_missoes_de_associar_existem_no_nivel_e_tem_rotulo() -> String:
 					problem = "%s: '%s' sem texto" % [def.id, item]
 	level.free()
 	return problem
+
+
+func test_item_com_narrador_comeca_trancado_e_abre_ao_ouvir() -> String:
+	var defs := Missions.list("daniel")
+	if not Missions.is_locked(defs, "DecretoCiro", {}):
+		return "decreto deveria começar trancado"
+	if Missions.is_locked(defs, "DecretoCiro", {"DecretoCiro": 7}):
+		return "decreto ouvido deveria estar liberado"
+	if Missions.is_locked(defs, "Marco457", {}):
+		return "item sem narrador não pode estar trancado"
+	if Missions.item_of_teller(defs, "NarradorDario") != "DecretoDario" or Missions.item_of_teller(defs, "Ninguem") != "":
+		return "narrador ligado ao item errado"
+	var level := (load("res://shared/level.tscn") as PackedScene).instantiate()
+	var problem := ""
+	for def in defs:
+		for item in def.get("tellers", {}):
+			var teller: String = def.tellers[item]
+			if not level.has_node(NodePath(teller)) or not level.get_node(NodePath(teller)).is_in_group("teller"):
+				problem = "narrador '%s' não está no nível" % teller
+			elif not def.speech.has(item) or not def.teller_names.has(teller):
+				problem = "narrador '%s' sem fala ou sem nome" % teller
+	level.free()
+	return problem

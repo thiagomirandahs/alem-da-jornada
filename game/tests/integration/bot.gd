@@ -17,6 +17,7 @@ var _confirmed_by := 0
 var _denied := ""
 var _deliveries := 0
 var _resets := 0
+var _unlocks := 0
 var _side := 0.0 # deslocamento lateral de cada colhedor
 var _mission_progress: Dictionary = {}
 var _mission_done: Dictionary = {} # id da missão -> concluída
@@ -39,6 +40,7 @@ func _initialize() -> void:
 	_session.collect_denied.connect(_on_denied)
 	_session.mission_updated.connect(_on_mission)
 	_session.match_reset.connect(func() -> void: _resets += 1)
+	_session.item_unlocked.connect(func(_item: String, _by: int) -> void: _unlocks += 1)
 	_session.delivery_confirmed.connect(func(_id: String, _by: int) -> void: _deliveries += 1)
 	var peer := ENetMultiplayerPeer.new()
 	if peer.create_client("127.0.0.1", port) != OK:
@@ -198,6 +200,14 @@ func _role_timeline() -> void:
 	var defs := Missions.list("daniel")
 	var first: Dictionary = defs[0]
 	var items: Array = first.pairs.keys()
+	# trancado: sem ouvir o narrador, o servidor recusa mesmo de perto
+	await _walk_to(_level_position(items[0]))
+	await create_timer(0.4).timeout
+	var locked := await _request_collect(items[0])
+	if not _expect(locked == "trancado", "item trancado deveria recusar, veio %s" % locked):
+		return
+	if not await _hear(first, items[0]):
+		return
 	if not await _collect(items[0]):
 		return
 	var wrong: String = first.pairs[items[1]] # lugar de outro item
@@ -208,7 +218,7 @@ func _role_timeline() -> void:
 		return
 	for def in defs:
 		for item in def.pairs:
-			if item != items[0] and not await _collect(item):
+			if item != items[0] and not (await _hear(def, item) and await _collect(item)):
 				return
 		for item in def.pairs:
 			await _walk_to(_level_position(def.pairs[item]))
@@ -353,3 +363,17 @@ func _pass() -> void:
 	quit(0)
 
 
+
+
+## Ouve o narrador do item, se houver (ADR-0012). Sem narrador, nada a fazer.
+func _hear(def: Dictionary, item: String) -> bool:
+	var teller: String = def.get("tellers", {}).get(item, "")
+	if teller.is_empty():
+		return true
+	await _walk_to(_level_position(teller))
+	await create_timer(0.4).timeout
+	var baseline := _unlocks
+	_denied = ""
+	_session.request_talk.rpc_id(1, teller)
+	await _wait_until(func() -> bool: return _denied != "" or _unlocks > baseline)
+	return _expect(_denied == "", "falar com %s deveria liberar, veio '%s'" % [teller, _denied])

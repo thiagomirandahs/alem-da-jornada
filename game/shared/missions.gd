@@ -18,7 +18,14 @@ const CAMPAIGNS := {
 				"DecretoCiro": "Ciro autoriza o regresso dos cativos e a reconstrução do templo (Esdras 1). Ainda não fala da cidade.",
 				"DecretoDario": "Dario I confirma e financia o decreto de Ciro, e o templo é concluído (Esdras 6).",
 				"DecretoArtaxerxes": "No sétimo ano de Artaxerxes, Esdras recebe autoridade para restaurar Jerusalém (Esdras 7). É a ordem de Daniel 9:25: 457 a.C."},
-			"hint_find": "Procure os três decretos dos reis persas", "hint_carry": "Leve cada decreto ao que ele fez",
+			# modo arcade (ADR-0012): cada decreto fica trancado até alguém ouvir o narrador dele
+			"tellers": {"DecretoCiro": "NarradorCiro", "DecretoDario": "NarradorDario", "DecretoArtaxerxes": "NarradorArtaxerxes"},
+			"teller_names": {"NarradorCiro": "Escriba do arquivo", "NarradorDario": "Oficial da corte", "NarradorArtaxerxes": "Esdras, o escriba"},
+			"speech": {
+				"DecretoCiro": "Ciro, rei da Pérsia, libertou os cativos e mandou reconstruir o templo em Jerusalém (Esdras 1). O decreto dele está no canto do pátio, à esquerda de quem entra.",
+				"DecretoDario": "Dario confirmou o decreto de Ciro e pagou a obra: o templo ficou pronto (Esdras 6). O decreto dele está no canto do pátio, à direita de quem entra.",
+				"DecretoArtaxerxes": "No sétimo ano de Artaxerxes recebi ordem para restaurar Jerusalém, com juízes e leis (Esdras 7). Este é o ponto de partida. O decreto está no fundo do pátio, longe do portão."},
+			"hint_find": "Fale com os narradores para achar os decretos", "hint_carry": "Leve cada decreto ao que ele fez",
 			"done_text": "Três decretos, uma só ordem (Esdras 6:14). O ponto de partida é 457 a.C. Agora, a linha do tempo."},
 		{"id": "linha_do_tempo", "title": "A linha do tempo", "kind": "place",
 			"hint_find": "Procure as tabuletas com os anos", "hint_carry": "Leve cada ano ao pedestal do acontecimento certo",
@@ -68,7 +75,7 @@ static func owns(campaign: String, node_name: String) -> bool:
 		return true
 	for def in list(campaign):
 		if def.kind == "place":
-			if def.pairs.has(node_name) or node_name in def.pairs.values():
+			if def.pairs.has(node_name) or node_name in def.pairs.values() or node_name in def.get("tellers", {}).values():
 				return true
 		elif node_name.begins_with(def.prefix) or node_name == def.get("zone", ""):
 			return true
@@ -90,3 +97,21 @@ static func find(mission_id: String) -> Dictionary:
 			if def.id == mission_id:
 				return def
 	return {}
+
+
+## Item que este narrador libera nas missões dadas ("" se nenhum).
+static func item_of_teller(defs: Array, teller: String) -> String:
+	for def in defs:
+		var tellers: Dictionary = def.get("tellers", {})
+		for item in tellers:
+			if tellers[item] == teller:
+				return item
+	return ""
+
+
+## Item com narrador fica trancado até alguém ouvi-lo (ADR-0012). unlocked: item -> peer que ouviu.
+static func is_locked(defs: Array, item: String, unlocked: Dictionary) -> bool:
+	for def in defs:
+		if def.get("tellers", {}).has(item):
+			return not unlocked.has(item)
+	return false

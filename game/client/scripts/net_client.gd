@@ -8,7 +8,8 @@ const CAMERA_RIG := preload("res://client/scenes/camera_rig.tscn")
 const SMOOTHING := 25.0 # só suaviza o desenho entre dois estados; não prevê nada
 const REASONS := {"longe": "Chegue mais perto.", "coletado": "Alguém já pegou.", "inexistente": "Isso não existe.", "rapido": "Calma, espere um instante.",
 	"lugar_errado": "Este não é o lugar do que você carrega. Leia o pedestal.", "zona_errada": "Isso vai em outro lugar.",
-	"sem_carga": "Você não está carregando nada.", "sem_missao": "Não há entrega agora."}
+	"sem_carga": "Você não está carregando nada.", "sem_missao": "Não há entrega agora.",
+	"trancado": "Antes, ouça quem conhece a história deste item."}
 const FRAME_REPORT_SEC := 5.0
 const HINT_INTERVAL_SEC := 0.25
 
@@ -27,6 +28,7 @@ var _progress: Dictionary = {} # id da missão -> [feitos, meta, concluída]
 var _active := "" # missão ativa: a primeira não concluída
 var _taken: Dictionary = {} # itens que alguém já pegou (para não reaparecerem ao trocar de missão)
 var _holding: Dictionary = {} # peer -> quantos itens carrega (para mostrar um na mão)
+var _unlocked: Dictionary = {} # item -> quem ouviu o narrador (o servidor decide; aqui é só para mostrar)
 var _hint_wait := 0.0
 var _hud: Hud
 
@@ -53,6 +55,7 @@ func _ready() -> void:
 	_session.mission_updated.connect(_on_mission)
 	_session.item_returned.connect(_on_returned)
 	_session.match_reset.connect(_on_reset)
+	_session.item_unlocked.connect(_on_unlocked)
 	($Hud/Label as Label).visible = false # substituído pelo Hud
 	_hud = Hud.new()
 	$Hud.add_child(_hud)
@@ -120,6 +123,10 @@ func _interact() -> void:
 	var zone := _zone_in_reach()
 	if not zone.is_empty() and not _carried.is_empty():
 		_session.request_deliver.rpc_id(1, zone)
+		return
+	var teller := _teller_in_reach()
+	if not teller.is_empty():
+		_session.request_talk.rpc_id(1, teller)
 		return
 	var id := _nearest_collectable_id()
 	if not id.is_empty():
@@ -203,6 +210,7 @@ func _on_mission(mission: String, collected: int, target: int, done: bool) -> vo
 	if _campaign.is_empty():
 		_campaign = Missions.campaign_of(mission)
 		LevelArt.show_campaign($Level, _campaign)
+		LevelArt.tellers($Level as Node3D, _campaign)
 	var was_done: bool = _progress.get(mission, [0, 0, false])[2]
 	_progress[mission] = [collected, target, done]
 	if done and not was_done:
@@ -219,6 +227,9 @@ func _on_mission(mission: String, collected: int, target: int, done: bool) -> vo
 	if active.id != _active:
 		_active = active.id
 		LevelArt.show_mission($Level as Node3D, _campaign, _active)
+		for item in active.get("tellers", {}):
+			if not _unlocked.has(item):
+				_hide_item(item)
 		for id in _taken:
 			_hide_item(id)
 	var state: Array = _progress.get(_active, [0, 0, false])
@@ -239,6 +250,7 @@ func _on_reset() -> void:
 	_all_done = false
 	_hud.set_carrying([])
 	_taken.clear()
+	_unlocked.clear()
 	for peer in _holding.keys():
 		_hold(peer, -int(_holding[peer]))
 	_progress.clear()
@@ -254,6 +266,9 @@ func _hint() -> String:
 	var zone := _zone_in_reach()
 	if not zone.is_empty() and not _carried.is_empty():
 		return "%s: colocar em \"%s\"" % [action, _title(zone)]
+	var teller := _teller_in_reach()
+	if not teller.is_empty():
+		return "%s: falar com %s" % [action, Missions.find(_active).get("teller_names", {}).get(teller, teller)]
 	var here: Vector3 = (_avatars[multiplayer.get_unique_id()] as Node3D).position
 	var id := _nearest_collectable_id()
 	if not id.is_empty() and here.distance_to(($Level.get_node(NodePath(id)) as Node3D).global_position) <= Interaction.REACH:
@@ -331,3 +346,26 @@ func _hold(peer: int, change: int) -> void:
 		hand.add_child(tablet)
 	elif _holding[peer] == 0 and held != null:
 		held.queue_free()
+
+
+## Narrador ao alcance ("" se nenhum).
+func _teller_in_reach() -> String:
+	var here: Vector3 = (_avatars[multiplayer.get_unique_id()] as Node3D).position
+	for node in get_tree().get_nodes_in_group("teller"):
+		if here.distance_to((node as Node3D).global_position) <= Interaction.REACH:
+			return str(node.name)
+	return ""
+
+
+## O servidor avisou que alguém ouviu o narrador: o item aparece e todos leem a fala com a pista.
+func _on_unlocked(item: String, _by: int) -> void:
+	_unlocked[item] = true
+	if _campaign.is_empty():
+		return # quem acabou de entrar recebe o estado antes de saber a campanha; a tela se ajusta na primeira missão
+	var def := _def_with(item)
+	var node := $Level.get_node_or_null(NodePath(item)) as Node3D
+	if node != null and def.get("id", "") == _active and not _taken.has(item):
+		node.visible = true
+		node.add_to_group("collectable")
+	var teller: String = def.get("tellers", {}).get(item, "")
+	_hud.toast("%s: %s" % [def.get("teller_names", {}).get(teller, "Narrador"), def.get("speech", {}).get(item, "")])
