@@ -6,7 +6,7 @@ O plano completo está em [docs/PLANO_MESTRE.md](docs/PLANO_MESTRE.md).
 
 ## Status
 
-**Protótipo jogável.** Servidor autoritativo para até 8 jogadores na rede local, cliente no PC e no Android (APK de debug). A campanha padrão é a de Daniel, a profecia das 2.300 tardes e manhãs, em modo arcade: os três decretos persas e a linha do tempo (2 de 7 capítulos do [roteiro](docs/design/profecia-2300.md)). Sem contas, sem progresso salvo e sem segurança para sair da rede local. Detalhes em [docs/planejamento/ESTADO.md](docs/planejamento/ESTADO.md).
+**Protótipo jogável.** Servidor autoritativo para até 8 jogadores na rede local, cliente no PC e no Android (APK de debug). A campanha padrão é a de Daniel, a profecia das 2.300 tardes e manhãs, em modo arcade: os impérios, os três decretos persas e a linha do tempo (3 de 7 capítulos do [roteiro](docs/design/profecia-2300.md), começando pelos impérios). Sem contas, sem progresso salvo e sem segurança para sair da rede local. Detalhes em [docs/planejamento/ESTADO.md](docs/planejamento/ESTADO.md).
 
 ## Requisitos do ambiente
 
